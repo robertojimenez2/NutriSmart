@@ -182,5 +182,5 @@ def test_produccion_rechaza_remitente_de_consola():
     )
     config.postgres_url = settings.postgres_url
 
-    with pytest.raises(ValueError, match="EMAIL_SENDER debe ser smtp"):
+    with pytest.raises(ValueError, match="aviso de privacidad"):
         config.validar_inicio()
