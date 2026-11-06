@@ -128,6 +128,12 @@ def test_configuracion_produccion_exige_aviso_aprobado():
         mongo_url="mongodb://localhost:27017",
         mongo_db="nutrismart",
         jwt_secret="s" * 32,
+        email_sender="smtp",
+        smtp_host="smtp.example",
+        smtp_remitente="noreply@example",
+        frontend_url="https://nutrismart.example",
+        aviso_privacidad_version=None,
+        aviso_privacidad_texto=None,
     )
 
     with pytest.raises(ValueError, match="aviso de privacidad"):
@@ -182,5 +188,5 @@ def test_produccion_rechaza_remitente_de_consola():
     )
     config.postgres_url = settings.postgres_url
 
-    with pytest.raises(ValueError, match="aviso de privacidad"):
+    with pytest.raises(ValueError, match="EMAIL_SENDER debe ser smtp"):
         config.validar_inicio()
