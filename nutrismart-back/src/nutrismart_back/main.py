@@ -23,6 +23,8 @@ from nutrismart_back.api import (
 from nutrismart_back.core.config import settings
 from nutrismart_back.core.exceptions import NutriSmartError
 from nutrismart_back.core.middleware import SeguridadHTTPMiddleware
+from nutrismart_back.db.mongo import db
+from nutrismart_back.scripts.crear_coleccion_alimentos import configurar_coleccion
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +32,9 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings.validar_inicio()
+    await configurar_coleccion(db)
     logger.info("Configuración de inicio validada para entorno %s", settings.app_env)
+    logger.info("Colección e índices de alimentos asegurados en MongoDB")
     yield
 
 

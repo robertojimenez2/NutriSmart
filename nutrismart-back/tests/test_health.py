@@ -8,6 +8,7 @@ from nutrismart_back.core.config import Settings, settings
 from nutrismart_back.core.deps import get_mongo_database
 from nutrismart_back.db.postgres import get_session
 from nutrismart_back.main import app
+import nutrismart_back.main as main_module
 
 
 async def test_health_confirma_postgres_y_mongo(pg_mongo_client: AsyncClient):
@@ -89,9 +90,21 @@ async def test_lifespan_valida_configuracion_antes_de_arrancar(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_lifespan_inicia_con_configuracion_valida():
+async def test_lifespan_inicia_y_configura_mongo_desde_cero(mongo_db, monkeypatch):
+    monkeypatch.setattr(main_module, "db", mongo_db)
+
+    assert await mongo_db.list_collection_names() == []
     async with app.router.lifespan_context(app):
         pass
+    async with app.router.lifespan_context(app):
+        pass
+
+    indices = await mongo_db["alimentos"].index_information()
+    assert {
+        "ix_alimentos_texto",
+        "ix_alimentos_propietario_estado_grupo",
+        "uq_alimentos_fuente_externa",
+    } <= indices.keys()
 
 
 def test_configuracion_rechaza_uri_de_mongo_invalida():
@@ -119,6 +132,39 @@ def test_configuracion_produccion_exige_aviso_aprobado():
 
     with pytest.raises(ValueError, match="aviso de privacidad"):
         config.validar_inicio()
+
+
+@pytest.mark.parametrize(
+    ("aviso_privacidad_demo", "aviso_privacidad_texto"),
+    [
+        (True, "Aviso de demostración para pruebas"),
+        (False, "Aviso de privacidad SIN VALOR LEGAL"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_lifespan_no_inicia_con_aviso_de_demostracion(
+    monkeypatch, aviso_privacidad_demo, aviso_privacidad_texto
+):
+    config = Settings(
+        _env_file=None,
+        app_env="production",
+        postgres_url=settings.postgres_url,
+        mongo_url="mongodb://localhost:27017",
+        mongo_db="nutrismart",
+        jwt_secret="s" * 32,
+        aviso_privacidad_version="demo-v1",
+        aviso_privacidad_texto=aviso_privacidad_texto,
+        aviso_privacidad_demo=aviso_privacidad_demo,
+        email_sender="smtp",
+        smtp_host="smtp.example",
+        smtp_remitente="noreply@example",
+        frontend_url="https://nutrismart.example",
+    )
+    monkeypatch.setattr(main_module, "settings", config)
+
+    with pytest.raises(ValueError, match="aviso de demostración"):
+        async with app.router.lifespan_context(app):
+            pytest.fail("La aplicación no debe iniciar con un aviso de demostración")
 
 
 def test_produccion_rechaza_remitente_de_consola():

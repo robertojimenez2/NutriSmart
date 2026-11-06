@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     request_body_max_bytes: int = Field(default=1_048_576, gt=0)
     aviso_privacidad_version: str | None = None
     aviso_privacidad_texto: str | None = None
+    aviso_privacidad_demo: bool = False
     auth_login_ip_max_attempts: int = Field(default=30, gt=0)
     auth_login_failure_max_attempts: int = Field(default=5, gt=0)
     auth_login_window_seconds: int = Field(default=900, gt=0)
@@ -67,6 +68,13 @@ class Settings(BaseSettings):
         ):
             raise ValueError(
                 "El aviso de privacidad aprobado es obligatorio en producción"
+            )
+        if self.app_env == "production" and (
+            self.aviso_privacidad_demo
+            or "sin valor legal" in (self.aviso_privacidad_texto or "").casefold()
+        ):
+            raise ValueError(
+                "Un aviso de demostración no puede usarse en producción"
             )
         if bool(self.aviso_privacidad_version) != bool(self.aviso_privacidad_texto):
             raise ValueError(

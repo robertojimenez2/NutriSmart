@@ -14,6 +14,10 @@ NutriSmart es una aplicación para nutriólogos. El backend se ejecuta desde
    docker compose up -d
    ```
 
+   El servicio de una sola ejecución `mongo-init` crea la colección `alimentos`,
+   su validador y sus índices cuando MongoDB está listo. La API también asegura
+   esa configuración idempotentemente en cada arranque.
+
 3. En `nutrismart-back/`, sincroniza dependencias y aplica migraciones:
 
    ```sh
@@ -36,7 +40,9 @@ docker build -t nutrismart-back:local .
 La imagen no copia `.env` ni secretos y ejecuta Uvicorn como el usuario sin
 privilegios `nutrismart`. Configura las variables de runtime en el orquestador;
 en producción se requieren PostgreSQL, MongoDB, JWT y SMTP configurados, además
-de los valores legales aprobados para el aviso de privacidad.
+de los valores legales aprobados para el aviso de privacidad. Configura
+`AVISO_PRIVACIDAD_DEMO=false`; el arranque de producción rechaza esa marca y
+cualquier aviso cuyo texto contenga «SIN VALOR LEGAL».
 
 ## Prueba de rendimiento e índices (B8)
 

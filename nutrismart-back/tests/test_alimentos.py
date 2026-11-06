@@ -8,10 +8,13 @@ from bson import ObjectId
 from pymongo.errors import DuplicateKeyError, WriteError
 from sqlalchemy import select
 
+from nutrismart_back.core.deps import get_mongo_database
+from nutrismart_back.main import app
 from nutrismart_back.models.bitacora import Bitacora
 from nutrismart_back.repositories.alimentos import AlimentoRepository
 from nutrismart_back.scripts.importar_usda import analizar_archivo, importar
 from nutrismart_back.scripts.crear_coleccion_alimentos import configurar_coleccion
+import nutrismart_back.main as main_module
 from ayudantes import paciente_vinculado
 
 
@@ -84,6 +87,27 @@ async def _crear_alimento(client, headers, **cambios):
     datos = _alimento()
     datos.update(cambios)
     return await client.post("/api/v1/alimentos", headers=headers, json=datos)
+
+
+async def test_busqueda_funciona_con_mongo_vacio_al_iniciar(
+    pg_client, pg_admin_headers, mongo_db, monkeypatch
+):
+    monkeypatch.setattr(main_module, "db", mongo_db)
+    app.dependency_overrides[get_mongo_database] = lambda: mongo_db
+    try:
+        assert await mongo_db.list_collection_names() == []
+        async with app.router.lifespan_context(app):
+            respuesta = await pg_client.get(
+                "/api/v1/alimentos?q=avena", headers=pg_admin_headers
+            )
+            busqueda_vacia = await pg_client.get(
+                "/api/v1/alimentos?q=", headers=pg_admin_headers
+            )
+        assert respuesta.status_code == 200, respuesta.text
+        assert respuesta.json()["items"] == []
+        assert busqueda_vacia.status_code == 200, busqueda_vacia.text
+    finally:
+        app.dependency_overrides.pop(get_mongo_database, None)
 
 
 async def test_crud_aislamiento_busqueda_y_borrado_logico(

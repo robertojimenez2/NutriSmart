@@ -32,6 +32,17 @@ services:
       timeout: 3s
       retries: 10
 
+  mongo-init:
+    build:
+      context: ./nutrismart-back
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: nutrismart
+    command: ["python", "-m", "nutrismart_back.scripts.crear_coleccion_alimentos"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+
 volumes:
   datos_postgres:
   datos_mongo:
