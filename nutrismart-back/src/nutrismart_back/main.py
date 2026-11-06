@@ -1,0 +1,72 @@
+"""Punto de entrada de NutriSmart (FastAPI)."""
+from contextlib import asynccontextmanager
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from nutrismart_back.api import (
+    admin,
+    alimentos,
+    analitos,
+    antropometria,
+    auth,
+    calculos,
+    health,
+    invitaciones,
+    laboratorios,
+    menus,
+    nutriologo,
+    paciente,
+)
+from nutrismart_back.core.config import settings
+from nutrismart_back.core.exceptions import NutriSmartError
+from nutrismart_back.core.middleware import SeguridadHTTPMiddleware
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings.validar_inicio()
+    logger.info("Configuración de inicio validada para entorno %s", settings.app_env)
+    yield
+
+
+app = FastAPI(title="NutriSmart API", version="0.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.add_middleware(
+    SeguridadHTTPMiddleware,
+    max_body_bytes=settings.request_body_max_bytes,
+    production=settings.app_env == "production",
+)
+
+
+@app.exception_handler(NutriSmartError)
+async def manejar_error_dominio(_: Request, exc: NutriSmartError) -> JSONResponse:
+    headers = (
+        {"Retry-After": str(exc.retry_after)}
+        if exc.retry_after is not None
+        else None
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.mensaje},
+        headers=headers,
+    )
+
+API_PREFIX = "/api/v1"
+for modulo in (health, auth, admin, invitaciones, nutriologo):
+    app.include_router(modulo.router, prefix=API_PREFIX)
+
+app.include_router(menus.paciente_router, prefix=API_PREFIX)
+for modulo in (paciente, analitos, antropometria, laboratorios, alimentos, menus, calculos):
+    app.include_router(modulo.router, prefix=API_PREFIX)

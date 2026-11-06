@@ -1,0 +1,140 @@
+"""Comprobaciones de salud de PostgreSQL, MongoDB y configuración."""
+import pytest
+from httpx import AsyncClient
+from pymongo.errors import ServerSelectionTimeoutError
+from sqlalchemy.exc import SQLAlchemyError
+
+from nutrismart_back.core.config import Settings, settings
+from nutrismart_back.core.deps import get_mongo_database
+from nutrismart_back.db.postgres import get_session
+from nutrismart_back.main import app
+
+
+async def test_health_confirma_postgres_y_mongo(pg_mongo_client: AsyncClient):
+    respuesta = await pg_mongo_client.get("/api/v1/health")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {
+        "estado": "ok",
+        "servicios": {"postgres": "ok", "mongo": "ok"},
+    }
+
+
+@pytest.mark.parametrize(
+    "error",
+    [SQLAlchemyError("fallo de prueba"), ConnectionRefusedError(111, "conexión rechazada")],
+)
+async def test_health_reporta_postgres_no_disponible(
+    pg_mongo_client: AsyncClient, error: Exception
+):
+    class SesionNoDisponible:
+        async def execute(self, _consulta):
+            raise error
+
+    async def get_sesion_fallida():
+        return SesionNoDisponible()
+
+    app.dependency_overrides[get_session] = get_sesion_fallida
+    try:
+        respuesta = await pg_mongo_client.get("/api/v1/health")
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
+    assert respuesta.status_code == 503
+    assert respuesta.json() == {
+        "estado": "no_disponible",
+        "servicios": {"postgres": "no_disponible", "mongo": "ok"},
+    }
+
+
+async def test_health_reporta_mongo_no_disponible(pg_mongo_client: AsyncClient):
+    class BaseMongoNoDisponible:
+        async def command(self, _comando):
+            raise ServerSelectionTimeoutError("fallo de prueba")
+
+    app.dependency_overrides[get_mongo_database] = lambda: BaseMongoNoDisponible()
+    try:
+        respuesta = await pg_mongo_client.get("/api/v1/health")
+    finally:
+        app.dependency_overrides.pop(get_mongo_database, None)
+
+    assert respuesta.status_code == 503
+    assert respuesta.json() == {
+        "estado": "no_disponible",
+        "servicios": {"postgres": "ok", "mongo": "no_disponible"},
+    }
+
+
+def test_configuracion_produccion_rechaza_secreto_conocido():
+    config = Settings(
+        _env_file=None,
+        app_env="production",
+        postgres_url="postgresql+asyncpg://user:pass@localhost/nutrismart",
+        mongo_url="mongodb://localhost:27017",
+        mongo_db="nutrismart",
+        jwt_secret="cambia-esto-en-produccion-minimo-32-bytes",
+    )
+
+    with pytest.raises(ValueError, match="JWT_SECRET debe cambiarse"):
+        config.validar_inicio()
+
+
+@pytest.mark.asyncio
+async def test_lifespan_valida_configuracion_antes_de_arrancar(monkeypatch):
+    monkeypatch.setattr(settings, "jwt_secret", "secreto-corto")
+
+    with pytest.raises(ValueError, match="JWT_SECRET"):
+        async with app.router.lifespan_context(app):
+            pytest.fail("La aplicación no debe iniciar con un secreto débil")
+
+
+@pytest.mark.asyncio
+async def test_lifespan_inicia_con_configuracion_valida():
+    async with app.router.lifespan_context(app):
+        pass
+
+
+def test_configuracion_rechaza_uri_de_mongo_invalida():
+    config = Settings(
+        _env_file=None,
+        postgres_url="postgresql+asyncpg://user:pass@localhost/nutrismart",
+        mongo_url="http://localhost:27017",
+        mongo_db="nutrismart",
+        jwt_secret="s" * 32,
+    )
+
+    with pytest.raises(ValueError, match="MONGO_URL"):
+        config.validar_inicio()
+
+
+def test_configuracion_produccion_exige_aviso_aprobado():
+    config = Settings(
+        _env_file=None,
+        app_env="production",
+        postgres_url="postgresql+asyncpg://user:pass@localhost/nutrismart",
+        mongo_url="mongodb://localhost:27017",
+        mongo_db="nutrismart",
+        jwt_secret="s" * 32,
+    )
+
+    with pytest.raises(ValueError, match="aviso de privacidad"):
+        config.validar_inicio()
+
+
+def test_produccion_rechaza_remitente_de_consola():
+    config = Settings(
+        _env_file=None,
+        app_env="production",
+        postgres_url="postgresql+asyncpg://test:test@localhost/nutrismart",
+        mongo_url="mongodb://localhost:27017",
+        mongo_db="nutrismart",
+        jwt_secret="s" * 32,
+        aviso_privacidad_version="legal-v1",
+        aviso_privacidad_texto="Aviso aprobado para esta prueba",
+        email_sender="consola",
+        frontend_url="https://nutrismart.example",
+    )
+    config.postgres_url = settings.postgres_url
+
+    with pytest.raises(ValueError, match="EMAIL_SENDER debe ser smtp"):
+        config.validar_inicio()

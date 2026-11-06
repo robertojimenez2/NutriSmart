@@ -1,0 +1,85 @@
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - "nutrismart-back/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "nutrismart-back/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nutrismart
+          POSTGRES_PASSWORD: nutrismart
+          POSTGRES_DB: nutrismart
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nutrismart -d nutrismart"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      mongo:
+        image: mongo:7
+        ports:
+          - 27018:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: nutrismart-back
+    env:
+      APP_ENV: test
+      POSTGRES_URL: postgresql+asyncpg://nutrismart:nutrismart@localhost:5432/nutrismart
+      TEST_POSTGRES_URL: postgresql+asyncpg://nutrismart:nutrismart@localhost:5432/nutrismart
+      MONGO_URL: mongodb://localhost:27018
+      TEST_MONGO_URL: mongodb://localhost:27018
+      MONGO_DB: nutrismart
+      JWT_SECRET: ci-only-secret-value-that-is-at-least-32-bytes
+      AVISO_PRIVACIDAD_VERSION: ci-test
+      AVISO_PRIVACIDAD_TEXTO: Aviso ficticio exclusivo para CI
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan repository for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: nutrismart-back/uv.lock
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+      - name: Lint
+        run: uv run ruff check src tests migrations
+      - name: Security scan
+        run: uv run bandit -r src
+      - name: Type check
+        run: uv run mypy
+      - name: Run tests
+        run: uv run pytest -q --cov=nutrismart_back --cov-report=term --cov-fail-under=80
+      - name: Enforce calculation coverage
+        run: uv run pytest -q tests/domain --cov=nutrismart_back.domain.calculo --cov-report=term --cov-fail-under=90
+      - name: Compile Python
+        run: uv run python -m compileall -q src tests migrations
+      - name: Build container image
+        run: docker build -t nutrismart-back:ci .
+      - name: Audit dependencies
+        run: uv run pip-audit --skip-editable

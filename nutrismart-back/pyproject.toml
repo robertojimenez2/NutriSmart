@@ -1,0 +1,61 @@
+[project]
+name = "nutrismart-back"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "robertojimenez2", email = "robertjim12345@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "asyncpg>=0.32.0",
+    "email-validator>=2.3.0",
+    "fastapi[standard]>=0.162.0",
+    "pandas>=3.1.0",
+    "pydantic>=2.14.1",
+    "pydantic-settings>=2.16.2",
+    "pyjwt>=2.15.1",
+    "pymongo>=4.19.0",
+    "sqlalchemy[asyncio]>=2.1.6",
+]
+
+[project.scripts]
+nutrismart-back = "nutrismart_back:main"
+
+[build-system]
+requires = ["uv_build>=0.12.6,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "aiosqlite>=0.22.1",
+    "bandit>=1.9.4",
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.3",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["src/nutrismart_back"]
+
+[tool.coverage.run]
+# SQLAlchemy async usa greenlets; sin esto coverage pierde las líneas que se
+# ejecutan después de un await y subestima la cobertura real.
+concurrency = ["greenlet"]

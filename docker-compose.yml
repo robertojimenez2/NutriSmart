@@ -1,0 +1,37 @@
+# Entorno local de NutriSmart: PostgreSQL 16 (fuente de verdad clínica) y MongoDB 7
+# (catálogo de alimentos). Solo para desarrollo y pruebas; producción aparte.
+#
+# Nota: el host ya tiene un MongoDB local en 27017, por eso el contenedor se
+# publica en 27018. Configura TEST_MONGO_URL / MONGO_URL en consecuencia.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: nutrismart
+      POSTGRES_PASSWORD: nutrismart
+      POSTGRES_DB: nutrismart
+    ports:
+      - "5432:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutrismart -d nutrismart"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27018:27017"
+    volumes:
+      - datos_mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos_postgres:
+  datos_mongo:
