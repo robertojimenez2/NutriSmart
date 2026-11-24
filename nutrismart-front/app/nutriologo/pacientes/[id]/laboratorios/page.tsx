@@ -17,6 +17,9 @@ export default async function LaboratoriosPage({
     ),
     apiServidor<Pagina<Analito>>("/api/v1/analitos?size=100" as never),
   ]);
+  const fechaInicial = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Mexico_City",
+  }).format(new Date());
 
   return (
     <div className="pagina">
@@ -36,7 +39,11 @@ export default async function LaboratoriosPage({
           </p>
         </div>
         <div className="panel__cuerpo">
-          <FormularioLaboratorio pacienteId={id} analitos={analitos.items} />
+          <FormularioLaboratorio
+            pacienteId={id}
+            analitos={analitos.items}
+            fechaInicial={fechaInicial}
+          />
         </div>
       </section>
 

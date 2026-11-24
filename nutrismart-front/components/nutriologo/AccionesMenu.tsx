@@ -96,10 +96,15 @@ export function AccionesMenu({
           </label>
           <Campo
             id="menu-fecha-inicio"
-            etiqueta="Fecha de inicio"
+            etiqueta="Fecha de inicio de la asignación"
             type="date"
             value={fechaInicio}
             onChange={(evento) => setFechaInicio(evento.target.value)}
+            ayuda={
+              menu.tipo === "ciclico"
+                ? "El día 1 del ciclo se cuenta desde esta fecha para el paciente."
+                : undefined
+            }
             requerido
           />
           <div className="formulario__acciones">

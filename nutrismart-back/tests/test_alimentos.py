@@ -318,6 +318,59 @@ async def test_obtener_por_ids_solo_activos_y_accesibles(
     assert list(encontrados) == [global_.json()["id"]]
 
 
+async def test_filtro_por_fuente_agrupa_usda_y_fndds(
+    pg_mongo_client, pg_admin_headers
+):
+    fuentes = [
+        ("Avena USDA FNDDS", "usda_fndds", "test-usda-fndds"),
+        ("Avena USDA", "usda", "test-usda"),
+        ("Avena BAM", "bam", "test-bam"),
+        ("Avena SMAE", "smae", "test-smae"),
+    ]
+    for nombre, tipo, id_externo in fuentes:
+        creado = await _crear_alimento(
+            pg_mongo_client,
+            pg_admin_headers,
+            nombre=nombre,
+            fuente={
+                "tipo": tipo,
+                "id_externo": id_externo,
+                "dataset": tipo,
+                "version": "1",
+            },
+        )
+        assert creado.status_code == 201, creado.text
+
+    usda = await pg_mongo_client.get(
+        "/api/v1/alimentos?fuente=usda", headers=pg_admin_headers
+    )
+    assert usda.status_code == 200, usda.text
+    assert usda.json()["total"] == 2
+    assert {item["fuente"]["tipo"] for item in usda.json()["items"]} == {
+        "usda",
+        "usda_fndds",
+    }
+
+    bam = await pg_mongo_client.get(
+        "/api/v1/alimentos?fuente=bam", headers=pg_admin_headers
+    )
+    assert bam.status_code == 200, bam.text
+    assert bam.json()["total"] == 1
+    assert bam.json()["items"][0]["nombre"] == "Avena BAM"
+
+    smae = await pg_mongo_client.get(
+        "/api/v1/alimentos?fuente=smae", headers=pg_admin_headers
+    )
+    assert smae.status_code == 200, smae.text
+    assert smae.json()["total"] == 1
+    assert smae.json()["items"][0]["nombre"] == "Avena SMAE"
+
+    invalida = await pg_mongo_client.get(
+        "/api/v1/alimentos?fuente=otra", headers=pg_admin_headers
+    )
+    assert invalida.status_code == 422
+
+
 async def test_etl_dry_run_importacion_e_idempotencia(mongo_db, tmp_path: Path):
     archivo = tmp_path / "usda.json"
     archivo.write_text(

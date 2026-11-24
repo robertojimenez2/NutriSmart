@@ -1,4 +1,6 @@
 """Catálogo de alimentos en MongoDB (RF17-RF19)."""
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from nutrismart_back.core.deps import require_role
@@ -22,6 +24,7 @@ def _ip(request: Request) -> str | None:
 async def listar_alimentos(
     q: str | None = Query(None, max_length=120),
     grupo: str | None = Query(None, max_length=80),
+    fuente: Literal["usda", "smae", "bam"] | None = Query(None),
     alcance: str | None = Query(None, pattern="^(global|propios)$"),
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
@@ -29,7 +32,13 @@ async def listar_alimentos(
     service: AlimentoService = Depends(),
 ) -> Page[AlimentoRespuesta]:
     return await service.listar(
-        usuario, q=q, grupo=grupo, alcance=alcance, page=page, size=size
+        usuario,
+        q=q,
+        grupo=grupo,
+        fuente=fuente,
+        alcance=alcance,
+        page=page,
+        size=size,
     )
 
 

@@ -2,14 +2,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BarraSesion } from "@/components/sesion/BarraSesion";
-import { requerirRol } from "@/lib/auth/session";
+import { obtenerExpiracionSesion, requerirRol } from "@/lib/auth/session";
+
+export const instant = false;
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const usuario = await requerirRol("admin");
+  const expiraSesion = await obtenerExpiracionSesion();
 
   return (
     <div className="zona">
-      <BarraSesion usuario={usuario} />
+      <BarraSesion usuario={usuario} expiraSesion={expiraSesion} />
       <div className="zona__cuerpo">
         <nav className="zona__nav" aria-label="Menú del administrador">
           <ul>

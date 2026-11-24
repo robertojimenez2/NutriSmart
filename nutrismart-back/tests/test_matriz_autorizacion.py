@@ -37,7 +37,12 @@ POLITICAS: dict[str, tuple[set[str], str]] = {
     ),
     "/api/v1/pacientes/me/menus": ({"GET"}, "paciente"),
     "/api/v1/pacientes/me/menus/{asignacion_id}": ({"GET"}, "paciente"),
+    "/api/v1/pacientes/me/menus/{asignacion_id}/exportar": ({"GET"}, "paciente"),
     "/api/v1/pacientes/{paciente_id}/menus": ({"GET"}, "nutriologo"),
+    "/api/v1/pacientes/{paciente_id}/menus/{asignacion_id}/exportar": (
+        {"GET"},
+        "nutriologo",
+    ),
     "/api/v1/pacientes": ({"GET"}, "nutriologo"),
     "/api/v1/pacientes/me": ({"GET", "PATCH"}, "paciente"),
     "/api/v1/pacientes/me/vinculo": ({"GET"}, "paciente"),
@@ -54,6 +59,15 @@ POLITICAS: dict[str, tuple[set[str], str]] = {
         "nutriologo",
     ),
     "/api/v1/analitos": ({"GET"}, "nutriologo_admin"),
+    "/api/v1/pacientes/{paciente_id}/evolucion": ({"GET"}, "nutriologo"),
+    "/api/v1/pacientes/{paciente_id}/restricciones": (
+        {"GET", "POST"},
+        "nutriologo",
+    ),
+    "/api/v1/pacientes/{paciente_id}/restricciones/{restriccion_id}": (
+        {"PATCH", "DELETE"},
+        "nutriologo",
+    ),
     "/api/v1/pacientes/{paciente_id}/antropometria": (
         {"GET", "POST"},
         "nutriologo",
@@ -76,7 +90,10 @@ POLITICAS: dict[str, tuple[set[str], str]] = {
         {"GET", "PATCH", "DELETE"},
         "nutriologo_admin",
     ),
+    "/api/v1/comidas": ({"GET", "POST"}, "nutriologo"),
+    "/api/v1/comidas/{comida_id}": ({"GET", "PATCH", "DELETE"}, "nutriologo"),
     "/api/v1/menus": ({"GET", "POST"}, "nutriologo"),
+    "/api/v1/menus/generar": ({"POST"}, "nutriologo"),
     "/api/v1/menus/{menu_id}": ({"GET", "PATCH", "DELETE"}, "nutriologo"),
     "/api/v1/menus/{menu_id}/comidas": ({"POST"}, "nutriologo"),
     "/api/v1/menus/{menu_id}/comidas/{comida_id}": (
@@ -85,8 +102,34 @@ POLITICAS: dict[str, tuple[set[str], str]] = {
     ),
     "/api/v1/menus/{menu_id}/calcular": ({"POST"}, "nutriologo"),
     "/api/v1/menus/{menu_id}/ajustes": ({"PATCH"}, "nutriologo"),
+    "/api/v1/menus/{menu_id}/evaluar": ({"POST"}, "nutriologo"),
     "/api/v1/menus/{menu_id}/asignar": ({"POST"}, "nutriologo"),
+    "/api/v1/menus/{menu_id}/exportar": ({"GET"}, "nutriologo"),
+    "/api/v1/importaciones/plantilla": ({"GET"}, "nutriologo"),
+    "/api/v1/importaciones": ({"GET", "POST"}, "nutriologo"),
+    "/api/v1/importaciones/{importacion_id}": ({"GET"}, "nutriologo"),
     "/api/v1/calculos/preview": ({"POST"}, "nutriologo"),
+    "/api/v1/asistente/conversaciones": ({"GET", "POST"}, "nutriologo"),
+    "/api/v1/asistente/conversaciones/{conversacion_id}": (
+        {"GET", "DELETE"},
+        "nutriologo",
+    ),
+    "/api/v1/asistente/conversaciones/{conversacion_id}/mensajes": (
+        {"POST"},
+        "nutriologo",
+    ),
+    "/api/v1/asistente/propuestas": ({"GET"}, "nutriologo"),
+    "/api/v1/asistente/propuestas/{propuesta_id}": ({"GET"}, "nutriologo"),
+    "/api/v1/asistente/propuestas/{propuesta_id}/aceptar": (
+        {"POST"},
+        "nutriologo",
+    ),
+    "/api/v1/asistente/propuestas/{propuesta_id}/rechazar": (
+        {"POST"},
+        "nutriologo",
+    ),
+    "/api/v1/asistente/memoria": ({"GET", "POST"}, "nutriologo"),
+    "/api/v1/asistente/memoria/{memoria_id}": ({"PUT", "DELETE"}, "nutriologo"),
 }
 
 

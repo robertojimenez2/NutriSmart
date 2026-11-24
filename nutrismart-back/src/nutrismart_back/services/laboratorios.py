@@ -13,6 +13,7 @@ from fastapi import Depends
 
 from nutrismart_back.core.deps import get_analito_repo, get_laboratorio_repo
 from nutrismart_back.core.exceptions import NoEncontrado, Validacion
+from nutrismart_back.domain.calculo.laboratorios import fuera_de_referencia
 from nutrismart_back.models.laboratorios import (
     Analito,
     Laboratorio,
@@ -246,11 +247,8 @@ def _a_respuesta(estudio: Laboratorio) -> LaboratorioRespuesta:
 def _fuera_de_referencia(resultado: ResultadoLaboratorio) -> bool:
     """Se marca en lectura contra el catálogo; si no hay referencia, false."""
     analito = resultado.analito
-    if analito.ref_min is None and analito.ref_max is None:
-        return False
-    fuera = False
-    if analito.ref_min is not None and resultado.valor < analito.ref_min:
-        fuera = True
-    if analito.ref_max is not None and resultado.valor > analito.ref_max:
-        fuera = True
-    return fuera
+    return fuera_de_referencia(
+        float(resultado.valor),
+        float(analito.ref_min) if analito.ref_min is not None else None,
+        float(analito.ref_max) if analito.ref_max is not None else None,
+    )

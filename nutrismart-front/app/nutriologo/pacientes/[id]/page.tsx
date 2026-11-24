@@ -66,6 +66,12 @@ export default async function ResumenPacientePage({
             <Link className="boton boton--secundario" href={`/nutriologo/pacientes/${id}/menus`}>
               Menús asignados
             </Link>
+            <Link className="boton boton--secundario" href={`/nutriologo/pacientes/${id}/evolucion`}>
+              Evolución
+            </Link>
+            <Link className="boton boton--secundario" href={`/nutriologo/pacientes/${id}/restricciones`}>
+              Restricciones
+            </Link>
           </div>
         </section>
       </div>

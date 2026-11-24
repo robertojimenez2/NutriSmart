@@ -17,7 +17,8 @@ export default async function PacienteLayout({
       <nav aria-label="Secciones del paciente">
         <Link href={base}>Resumen</Link> · <Link href={`${base}/datos`}>Datos</Link> ·{" "}
         <Link href={`${base}/laboratorios`}>Laboratorios</Link> ·{" "}
-        <Link href={`${base}/menus`}>Menús</Link> · <Link href={`${base}/evolucion`}>Evolución</Link>
+        <Link href={`${base}/menus`}>Menús</Link> · <Link href={`${base}/evolucion`}>Evolución</Link> ·{" "}
+        <Link href={`${base}/restricciones`}>Restricciones</Link>
       </nav>
       {children}
     </div>

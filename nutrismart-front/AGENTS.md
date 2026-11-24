@@ -40,14 +40,15 @@ La base de la Fase 1 ya está implementada:
 - `lib/api/`: `backend.ts`, `servidor.ts`, `cliente.ts`, `auth.ts`, `errores.ts`, `origen.ts`, `tipos.ts`.
 - `lib/auth/`: cookies, JWT, refresco deduplicado y sesión (`requerirAutenticado`, `requerirRol`).
 - `proxy.ts` para redirección por sesión/rol y `app/api/auth/*` para login, logout, refresco y sesión.
+- `next.config.ts` usa Cache Components; las zonas autenticadas declaran `export const instant = false` porque dependen de sesión y datos personalizados. `instantInsights` está en `manual-warning` para no validar como error cada navegación dinámica.
 - BFF `app/api/gateway/[...ruta]` para el navegador; allowlist de rutas y métodos, bloquea login/refresh/logout, limita el cuerpo, conserva la query y reenvía la IP del cliente.
 - `/login` funcional, barra de sesión y cierre de sesión en layouts.
 - Límites `error.tsx`, `loading.tsx` y `not-found.tsx` en raíz y por zona.
 - `scripts/sembrar-demo.mjs` y suite Playwright/axe en `e2e/`.
 
-La Fase 2 ya tiene acceso completo (login, registro de nutriólogo y paciente por invitación, estados de cuenta, recuperación), landing, administración de solicitudes y cuentas, pacientes con antropometría y laboratorios, invitaciones, catálogo y alimentos propios, menús con cálculo/asignación, y paciente/perfil. El seed crea pacientes y datos clínicos ficticios cuando existe un aviso configurado; en desarrollo debe ser el aviso FICTICIO marcado "SIN VALOR LEGAL" y en producción el texto aprobado.
+La Fase 2 ya tiene acceso completo (login, registro de nutriólogo y paciente por invitación, estados de cuenta, recuperación), landing, administración de solicitudes y cuentas, pacientes con antropometría y laboratorios, invitaciones, catálogo y alimentos propios, menús con cálculo/asignación, menús cíclicos manuales de hasta 28 días, generación automática de menús diarios, biblioteca de comidas guardadas reutilizables, evolución del paciente con gráficas accesibles, importación XLSX/CSV de menús con seguimiento en segundo plano (RF29), exportación CSV/XLSX/PDF del plan y sus cálculos (RF30), asistente de IA con chat, propuestas y memoria (RF28) y paciente/perfil. El seed crea pacientes y datos clínicos ficticios cuando existe un aviso configurado; en desarrollo debe ser el aviso FICTICIO marcado "SIN VALOR LEGAL" y en producción el texto aprobado. El catálogo global y el buscador de menús (nuevo y constructor) incluyen selector `Todas|USDA|SMAE|BAM`; el filtro se delega al backend con `fuente=usda|smae|bam`. Las filas SMAE activas incluyen 1,726 validadas automáticamente más 6 curadas y se marcan como “requiere revisión clínica”.
 
-**Pendiente:** editor de menú para agregar comidas/platillos/ingredientes, ajustes manuales, detalle cronológico de laboratorio, catálogo global de administración, configuración y vistas de Fase 3. No inventes rutas ni formas de respuesta: usa `nutrismart-back/openapi.json`. La búsqueda de alimentos requiere el índice de texto del script `crear_coleccion_alimentos`.
+**Pendiente:** baja de cuenta (ARCO). El asistente RF28 está disponible en `/nutriologo/asistente/chat`, `/propuestas` y `/memoria`; presenta las propuestas como apoyo a la decisión, exige Aceptar/Rechazar explícito y permite editar o borrar la memoria. La importación RF29 está disponible en `/nutriologo/archivos/importar` con descarga de plantilla, carga, polling de estado, errores por fila e historial. La exportación RF30 ya está disponible en el constructor, en `/nutriologo/archivos/exportar`, en los menús asignados del nutriólogo y en la vista del paciente; el PDF se abre para imprimir. El catálogo global de administración (`/admin/catalogo-global`) ya lista, busca, filtra por fuente, crea, edita y da de baja lógica alimentos globales. El editor de menú ya permite agregar días, comidas e ingredientes y editar sus datos, guardar, calcular y asignar; los ajustes manuales y el detalle cronológico de laboratorio están implementados. Quedan como límites conocidos la gestión explícita de varios platillos en el editor, la edición/eliminación de estudios desde el detalle de laboratorio y la generación automática de menús cíclicos (la generación actual es diaria; los patrones cíclicos se capturan y asignan manualmente). No inventes rutas ni formas de respuesta: usa `nutrismart-back/openapi.json`. La búsqueda de alimentos requiere el índice de texto del script `crear_coleccion_alimentos`.
 
 ## Comandos
 
@@ -59,9 +60,10 @@ npm run lint
 npm run build
 npm run e2e          # requiere backend y datos demo
 npm run sembrar:demo # requiere ADMIN_EMAIL y ADMIN_PASSWORD
+npm run sembrar:menus # crea 4 menús de prueba (USDA, BAM, SMAE, SMAE snack)
 ```
 
-Los e2e esperan `API_URL` (por defecto `http://localhost:8000`), `E2E_NUTRIOLOGO_EMAIL` / `E2E_NUTRIOLOGO_PASSWORD` y `E2E_PACIENTE_EMAIL` / `E2E_PACIENTE_PASSWORD`. El setup global falla con instrucciones si el backend no está saludable o si falta el demo. `flujos-reales.spec.ts` crea datos únicos y verifica persistencia por API; `axe-pantallas.spec.ts` cubre las pantallas principales; `capturas.spec.ts` deja evidencia en `docs/evidencia/capturas/`. Para CI conviene elevar `AUTH_LOGIN_IP_MAX_ATTEMPTS` solo en el entorno de pruebas. La IP del cliente solo se acepta si el proxy envía `BFF_TRUSTED_PROXY_SECRET` (ver `docs/bff-ip.md`).
+Los e2e esperan `API_URL` (por defecto `http://localhost:8000`), `E2E_NUTRIOLOGO_EMAIL` / `E2E_NUTRIOLOGO_PASSWORD` y `E2E_PACIENTE_EMAIL` / `E2E_PACIENTE_PASSWORD`. El setup global falla con instrucciones si el backend no está saludable o si falta el demo. `flujos-reales.spec.ts` crea datos únicos, verifica persistencia por API y descarga exportaciones PDF/CSV por el BFF; `fuentes-catalogo.spec.ts` verifica el selector de fuente en catálogo, menús y catálogo global del admin; `axe-pantallas.spec.ts` cubre las pantallas principales, incluidas las del asistente; `asistente.spec.ts` verifica el CRUD de memoria y su anonimización; `capturas.spec.ts` deja evidencia en `docs/evidencia/capturas/`. Para CI conviene elevar `AUTH_LOGIN_IP_MAX_ATTEMPTS` solo en el entorno de pruebas. La IP del cliente solo se acepta si el proxy envía `BFF_TRUSTED_PROXY_SECRET` (ver `docs/bff-ip.md`). `sembrar:menus` usa `DEMO_NUTRIOLOGO_EMAIL`/`DEMO_NUTRIOLOGO_PASSWORD` y requiere que exista la muestra SMAE activa (`scripts/activar_muestra_smae.py`), además de las filas SMAE validadas automáticamente con `scripts/validar_smae.py`.
 
 ## Estructura actual
 
@@ -76,12 +78,12 @@ nutrismart-front/
 │   │   ├── auth/              # login, logout, refresh, session
 │   │   └── gateway/[...ruta]/ # BFF del navegador
 │   ├── admin/                 # layout + solicitudes, nutriologos, ...
-│   ├── nutriologo/            # layout + inicio, pacientes, menus, alimentos...
+│   ├── nutriologo/            # layout + inicio, pacientes, menus, alimentos, asistente...
 │   ├── paciente/              # layout + inicio, mis-menus, mi-nutriologo...
 │   ├── perfil/                # layout + datos, seguridad, privacidad
 │   ├── error.tsx · loading.tsx · not-found.tsx
 │   └── globals.css
-├── components/                # ui, sesion, estados
+├── components/                # ui, sesion, estados, asistente, menus, importaciones
 ├── lib/
 │   ├── api/                   # backend, servidor, cliente, auth, errores, origen
 │   └── auth/                  # constantes, jwt, cookies, refresh, session
@@ -134,11 +136,14 @@ Cada zona de rol tiene su propio `layout.tsx` con verificación de sesión/rol, 
 3. **Vinculación:** el nutriólogo invita por correo; el paciente valida el token, se registra, **acepta** el vínculo y el aviso de privacidad, y puede **revocarlo** en "Mi nutriólogo".
 4. **Pacientes (nutriólogo):** lista, detalle, datos generales, antropometría y laboratorios (captura y tabla cronológica por analito).
 5. **Alimentos:** búsqueda con filtros (`q`, grupo, global/propios), detalle agrupado (macronutrientes, lípidos, vitaminas, minerales, otros) y alta/edición de propios.
-6. **Menús:** crear por comidas, agregar alimentos y porciones, **cálculo en vivo** con preview, totales y advertencias, ajustes manuales, asignar a paciente.
+6. **Menús:** crear por comidas, agregar alimentos y porciones, **cálculo en vivo** con preview, totales y advertencias, ajustes manuales, evaluar restricciones y asignar a paciente.
 7. **Paciente:** inicio, mis menús y detalle, mis datos, mi nutriólogo.
 8. **Perfil:** contacto, contraseña y consentimientos.
+9. **Asistente (RF28):** el chat muestra la propuesta estructurada y su evaluación; el nutriólogo puede aceptarla para crear un menú borrador o rechazarla. `/memoria` permite crear, editar y borrar notas; la UI advierte que los identificadores se sustituyen por marcadores antes de guardarse o enviarse. El asistente nunca aplica ni asigna cambios por sí solo.
+10. **Evolución (RF26):** el nutriólogo consulta `/nutriologo/pacientes/[id]/evolucion`, con gráficas SVG de peso, IMC, cintura y grasa, y tendencias de laboratorio por analito con rango de referencia y tabla accesible.
+11. **Restricciones (RF27):** el nutriólogo configura mínimos/máximos por nutrimento en `/nutriologo/pacientes/[id]/restricciones`. El diálogo de asignación de menú muestra la evaluación y bloquea la confirmación cuando una restricción estricta se incumple o no hay dato.
 
-Las vistas de fases 2 y 3 (evolución, asistente, archivos) pueden mostrarse como "Próximamente".
+Las vistas de Fase 3 implementadas (asistente, importación y exportación) ya están conectadas al contrato; solo la baja de cuenta (ARCO) sigue pendiente.
 
 ## Definición de terminado
 

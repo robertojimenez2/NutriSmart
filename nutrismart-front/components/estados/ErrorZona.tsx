@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 
 import { Boton } from "@/components/ui";
@@ -26,9 +25,9 @@ export function ErrorZona({ error, reset, inicio }: Props) {
       acciones={
         <>
           <Boton onClick={reset}>Reintentar</Boton>
-          <Link className="boton boton--terciario" href={inicio}>
+          <a className="boton boton--terciario" href={inicio}>
             Volver al inicio
-          </Link>
+          </a>
         </>
       }
     >

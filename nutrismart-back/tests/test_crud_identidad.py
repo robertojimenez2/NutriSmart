@@ -6,8 +6,8 @@ from httpx import AsyncClient
 
 from ayudantes import obtener_nutriologo_pendiente
 from nutrismart_back.core.config import settings
-from nutrismart_back.core.security import create_access_token
-from nutrismart_back.models.usuarios import EstadoUsuario, Usuario
+from nutrismart_back.core.security import create_access_token, hash_token
+from nutrismart_back.models.usuarios import EstadoUsuario, RefreshToken, Usuario
 from sqlalchemy import select
 
 NUTRIOLOGO = {
@@ -62,13 +62,33 @@ async def test_sin_token_responde_401(client: AsyncClient):
     assert respuesta.status_code == 401
 
 
-async def test_refresh_rota_tokens_rechaza_replay_y_logout(pg_client: AsyncClient):
+async def test_refresh_rota_tokens_rechaza_replay_y_logout(
+    pg_client: AsyncClient, pg_sesion
+):
     inicio = await pg_client.post(
         "/api/v1/auth/login",
         json={"correo": "admin@test.mx", "contrasena": "Admin1234"},
     )
     assert inicio.status_code == 200
     token_original = inicio.json()["refresh_token"]
+    payload_inicial = jwt.decode(
+        inicio.json()["access_token"],
+        settings.jwt_secret,
+        algorithms=["HS256"],
+    )
+    async with pg_sesion() as db:
+        registro_original = await db.scalar(
+            select(RefreshToken).where(
+                RefreshToken.token_hash == hash_token(token_original)
+            )
+        )
+        assert registro_original is not None
+        fin_sesion = registro_original.expira_en
+    assert abs(
+        payload_inicial["sesion_exp"]
+        - payload_inicial["iat"]
+        - settings.jwt_session_hours * 60 * 60
+    ) <= 1
 
     rotacion = await pg_client.post(
         "/api/v1/auth/refresh", json={"refresh_token": token_original}
@@ -76,6 +96,20 @@ async def test_refresh_rota_tokens_rechaza_replay_y_logout(pg_client: AsyncClien
     assert rotacion.status_code == 200
     token_rotado = rotacion.json()["refresh_token"]
     assert token_rotado != token_original
+    async with pg_sesion() as db:
+        registro_rotado = await db.scalar(
+            select(RefreshToken).where(
+                RefreshToken.token_hash == hash_token(token_rotado)
+            )
+        )
+        assert registro_rotado is not None
+        assert registro_rotado.expira_en == fin_sesion
+    payload_rotado = jwt.decode(
+        rotacion.json()["access_token"],
+        settings.jwt_secret,
+        algorithms=["HS256"],
+    )
+    assert payload_rotado["sesion_exp"] == int(fin_sesion.timestamp())
 
     replay = await pg_client.post(
         "/api/v1/auth/refresh", json={"refresh_token": token_original}
@@ -87,6 +121,12 @@ async def test_refresh_rota_tokens_rechaza_replay_y_logout(pg_client: AsyncClien
     )
     assert segunda_rotacion.status_code == 200
     token_sesion = segunda_rotacion.json()["refresh_token"]
+    payload_segunda_rotacion = jwt.decode(
+        segunda_rotacion.json()["access_token"],
+        settings.jwt_secret,
+        algorithms=["HS256"],
+    )
+    assert payload_segunda_rotacion["sesion_exp"] == payload_inicial["sesion_exp"]
 
     logout = await pg_client.post(
         "/api/v1/auth/logout", json={"refresh_token": token_sesion}

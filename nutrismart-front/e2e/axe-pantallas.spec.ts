@@ -60,10 +60,14 @@ test("axe en pantallas del nutriólogo", async ({ page, request }) => {
     "/nutriologo/pacientes",
     "/nutriologo/pacientes/invitar",
     "/nutriologo/menus",
+    "/nutriologo/menus/generar",
     "/nutriologo/menus/nuevo",
     "/nutriologo/alimentos/catalogo",
     "/nutriologo/alimentos/mis-alimentos",
     "/nutriologo/asistente/chat",
+    "/nutriologo/asistente/propuestas",
+    "/nutriologo/asistente/memoria",
+    "/nutriologo/archivos/exportar",
     "/nutriologo/archivos/importar",
     "/nutriologo/configuracion",
     "/perfil/datos",
@@ -75,6 +79,7 @@ test("axe en pantallas del nutriólogo", async ({ page, request }) => {
           `/nutriologo/pacientes/${pacienteId}`,
           `/nutriologo/pacientes/${pacienteId}/datos`,
           `/nutriologo/pacientes/${pacienteId}/evolucion`,
+          `/nutriologo/pacientes/${pacienteId}/restricciones`,
           `/nutriologo/pacientes/${pacienteId}/laboratorios`,
           `/nutriologo/pacientes/${pacienteId}/menus`,
         ]
@@ -84,6 +89,32 @@ test("axe en pantallas del nutriólogo", async ({ page, request }) => {
       : []),
   ];
   for (const ruta of rutas) await revisar(page, ruta);
+});
+
+test("axe en información nutricional completa", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { menuId } = await datosDemo(request);
+  expect(menuId).toBeTruthy();
+  await entrar(page, NUTRIOLOGO.correo, NUTRIOLOGO.contrasena);
+  await page.goto(`/nutriologo/menus/${menuId}`);
+  await expect(page.getByRole("status")).toContainText("Cálculo actualizado", {
+    timeout: 20_000,
+  });
+  await page.getByRole("button", { name: "Ver todos los nutrientes" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Información nutricional completa" }),
+  ).toBeVisible();
+  const resultado = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const graves = resultado.violations.filter(
+    (hallazgo) =>
+      hallazgo.impact === "serious" || hallazgo.impact === "critical",
+  );
+  expect(
+    graves,
+    `información nutricional\n${JSON.stringify(graves, null, 2)}`,
+  ).toEqual([]);
 });
 
 test("axe en pantallas del paciente", async ({ page }) => {

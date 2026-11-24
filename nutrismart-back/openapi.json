@@ -1701,6 +1701,140 @@
         }
       }
     },
+    "/api/v1/pacientes/me/menus/{asignacion_id}/exportar": {
+      "get": {
+        "tags": [
+          "menús de paciente"
+        ],
+        "summary": "Exportar uno de mis menús asignados",
+        "operationId": "exportar_mi_menu_api_v1_pacientes_me_menus__asignacion_id__exportar_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asignacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Asignacion Id"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx",
+                "pdf"
+              ],
+              "type": "string",
+              "description": "Formato del archivo: csv, xlsx o pdf.",
+              "title": "Formato"
+            },
+            "description": "Formato del archivo: csv, xlsx o pdf."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo del plan de alimentación y sus cálculos.",
+            "content": {
+              "application/pdf": {},
+              "text/csv": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pacientes/{paciente_id}/menus/{asignacion_id}/exportar": {
+      "get": {
+        "tags": [
+          "menús de paciente"
+        ],
+        "summary": "Exportar un menú asignado a un paciente propio",
+        "operationId": "exportar_menu_de_paciente_api_v1_pacientes__paciente_id__menus__asignacion_id__exportar_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "paciente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paciente Id"
+            }
+          },
+          {
+            "name": "asignacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Asignacion Id"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx",
+                "pdf"
+              ],
+              "type": "string",
+              "description": "Formato del archivo: csv, xlsx o pdf.",
+              "title": "Formato"
+            },
+            "description": "Formato del archivo: csv, xlsx o pdf."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo del plan de alimentación y sus cálculos.",
+            "content": {
+              "application/pdf": {},
+              "text/csv": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pacientes/{paciente_id}/menus": {
       "get": {
         "tags": [
@@ -1758,6 +1892,254 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comidas": {
+      "get": {
+        "tags": [
+          "comidas guardadas"
+        ],
+        "summary": "Listar mis comidas guardadas",
+        "operationId": "listar_comidas_guardadas_api_v1_comidas_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ComidaGuardadaRespuesta_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "comidas guardadas"
+        ],
+        "summary": "Guardar una comida reutilizable",
+        "operationId": "crear_comida_guardada_api_v1_comidas_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComidaGuardadaCrear"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComidaGuardadaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comidas/{comida_id}": {
+      "get": {
+        "tags": [
+          "comidas guardadas"
+        ],
+        "summary": "Consultar una comida guardada propia",
+        "operationId": "obtener_comida_guardada_api_v1_comidas__comida_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comida Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComidaGuardadaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "comidas guardadas"
+        ],
+        "summary": "Actualizar una comida guardada",
+        "operationId": "actualizar_comida_guardada_api_v1_comidas__comida_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comida Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComidaGuardadaActualizar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComidaGuardadaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "comidas guardadas"
+        ],
+        "summary": "Eliminar lógicamente una comida guardada",
+        "operationId": "eliminar_comida_guardada_api_v1_comidas__comida_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comida Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -2243,6 +2625,231 @@
           }
         ],
         "parameters": [
+          {
+            "name": "paciente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paciente Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pacientes/{paciente_id}/restricciones": {
+      "get": {
+        "tags": [
+          "restricciones"
+        ],
+        "summary": "Consultar restricciones de un paciente propio",
+        "operationId": "listar_restricciones_api_v1_pacientes__paciente_id__restricciones_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "paciente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paciente Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RestriccionRespuesta"
+                  },
+                  "title": "Response Listar Restricciones Api V1 Pacientes  Paciente Id  Restricciones Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "restricciones"
+        ],
+        "summary": "Configurar una restricción nutrimental",
+        "operationId": "crear_restriccion_api_v1_pacientes__paciente_id__restricciones_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "paciente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paciente Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestriccionCrear"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestriccionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pacientes/{paciente_id}/restricciones/{restriccion_id}": {
+      "patch": {
+        "tags": [
+          "restricciones"
+        ],
+        "summary": "Actualizar una restricción nutrimental",
+        "operationId": "actualizar_restriccion_api_v1_pacientes__paciente_id__restricciones__restriccion_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "restriccion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Restriccion Id"
+            }
+          },
+          {
+            "name": "paciente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paciente Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestriccionActualizar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestriccionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "restricciones"
+        ],
+        "summary": "Eliminar una restricción nutrimental",
+        "operationId": "eliminar_restriccion_api_v1_pacientes__paciente_id__restricciones__restriccion_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "restriccion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Restriccion Id"
+            }
+          },
           {
             "name": "paciente_id",
             "in": "path",
@@ -2934,6 +3541,89 @@
         }
       }
     },
+    "/api/v1/pacientes/{paciente_id}/evolucion": {
+      "get": {
+        "tags": [
+          "evolucion"
+        ],
+        "summary": "Consultar la evolución clínica de un paciente propio",
+        "description": "Series de antropometría y resultados de laboratorio agrupados por analito, en orden cronológico ascendente. Incluye el IMC calculado y la marca de referencia de cada punto; no agrega categorías clínicas.",
+        "operationId": "consultar_evolucion_api_v1_pacientes__paciente_id__evolucion_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "paciente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paciente Id"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvolucionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/alimentos": {
       "get": {
         "tags": [
@@ -2979,6 +3669,27 @@
                 }
               ],
               "title": "Grupo"
+            }
+          },
+          {
+            "name": "fuente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "usda",
+                    "smae",
+                    "bam"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fuente"
             }
           },
           {
@@ -3365,6 +4076,52 @@
         }
       }
     },
+    "/api/v1/menus/generar": {
+      "post": {
+        "tags": [
+          "menus"
+        ],
+        "summary": "Generar automáticamente un menú diario",
+        "operationId": "generar_menu_api_v1_menus_generar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuGenerar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuGeneradoRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/menus/{menu_id}": {
       "get": {
         "tags": [
@@ -3494,6 +4251,68 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menus/{menu_id}/exportar": {
+      "get": {
+        "tags": [
+          "menus"
+        ],
+        "summary": "Exportar un menú y sus cálculos",
+        "operationId": "exportar_menu_api_v1_menus__menu_id__exportar_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "menu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menu Id"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx",
+                "pdf"
+              ],
+              "type": "string",
+              "description": "Formato del archivo: csv, xlsx o pdf.",
+              "title": "Formato"
+            },
+            "description": "Formato del archivo: csv, xlsx o pdf."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo del plan de alimentación y sus cálculos.",
+            "content": {
+              "application/pdf": {},
+              "text/csv": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -3799,6 +4618,64 @@
         }
       }
     },
+    "/api/v1/menus/{menu_id}/evaluar": {
+      "post": {
+        "tags": [
+          "menus"
+        ],
+        "summary": "Evaluar un menú contra las restricciones de un paciente",
+        "operationId": "evaluar_menu_api_v1_menus__menu_id__evaluar_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "menu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluacionSolicitud"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluacionRestricciones"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/menus/{menu_id}/asignar": {
       "post": {
         "tags": [
@@ -3840,6 +4717,209 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AsignacionMenuRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/importaciones/plantilla": {
+      "get": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Descargar la plantilla de importación",
+        "operationId": "descargar_plantilla_api_v1_importaciones_plantilla_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "formato",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string",
+              "description": "Formato de la plantilla: csv o xlsx.",
+              "title": "Formato"
+            },
+            "description": "Formato de la plantilla: csv o xlsx."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plantilla para capturar menús completos.",
+            "content": {
+              "text/csv": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/importaciones": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Importar menús desde CSV o XLSX",
+        "operationId": "crear_importacion_api_v1_importaciones_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_crear_importacion_api_v1_importaciones_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Listar mis importaciones",
+        "operationId": "listar_importaciones_api_v1_importaciones_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ImportacionRespuesta_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/importaciones/{importacion_id}": {
+      "get": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Consultar una importación",
+        "operationId": "obtener_importacion_api_v1_importaciones__importacion_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "importacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Importacion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacionRespuesta"
                 }
               }
             }
@@ -3903,6 +4983,770 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/asistente/conversaciones": {
+      "get": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Listar mis conversaciones con el asistente",
+        "operationId": "listar_conversaciones_api_v1_asistente_conversaciones_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          },
+          {
+            "name": "paciente_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Paciente Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ConversacionResumen_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Crear una conversación con el asistente",
+        "operationId": "crear_conversacion_api_v1_asistente_conversaciones_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversacionCrear"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversacionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/conversaciones/{conversacion_id}": {
+      "get": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Consultar una conversación",
+        "operationId": "obtener_conversacion_api_v1_asistente_conversaciones__conversacion_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversacion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversacionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Eliminar una conversación",
+        "operationId": "eliminar_conversacion_api_v1_asistente_conversaciones__conversacion_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversacion Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/conversaciones/{conversacion_id}/mensajes": {
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Enviar un mensaje y recibir una propuesta (sin aplicarla)",
+        "operationId": "enviar_mensaje_api_v1_asistente_conversaciones__conversacion_id__mensajes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversacion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensajeCrear"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvioMensajeRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/propuestas": {
+      "get": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Listar propuestas del asistente",
+        "operationId": "listar_propuestas_api_v1_asistente_propuestas_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pendiente",
+                    "procesando",
+                    "aceptada",
+                    "rechazada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "name": "paciente_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Paciente Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PropuestaResumen_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/propuestas/{propuesta_id}": {
+      "get": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Consultar una propuesta",
+        "operationId": "obtener_propuesta_api_v1_asistente_propuestas__propuesta_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "propuesta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Propuesta Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropuestaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/propuestas/{propuesta_id}/aceptar": {
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Aceptar una propuesta y crear el menú en borrador",
+        "operationId": "aceptar_propuesta_api_v1_asistente_propuestas__propuesta_id__aceptar_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "propuesta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Propuesta Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecisionPropuesta"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropuestaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/propuestas/{propuesta_id}/rechazar": {
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Rechazar una propuesta sin crear el menú",
+        "operationId": "rechazar_propuesta_api_v1_asistente_propuestas__propuesta_id__rechazar_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "propuesta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Propuesta Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecisionPropuesta"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropuestaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/memoria": {
+      "get": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Listar la memoria revisable del asistente",
+        "operationId": "listar_memoria_api_v1_asistente_memoria_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          },
+          {
+            "name": "paciente_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Paciente Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MemoriaRespuesta_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Agregar una nota a la memoria del asistente",
+        "operationId": "crear_memoria_api_v1_asistente_memoria_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoriaCrear"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asistente/memoria/{memoria_id}": {
+      "put": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Actualizar una nota de memoria",
+        "operationId": "actualizar_memoria_api_v1_asistente_memoria__memoria_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "memoria_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Memoria Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoriaActualizar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriaRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Eliminar una nota de memoria",
+        "operationId": "eliminar_memoria_api_v1_asistente_memoria__memoria_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "memoria_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Memoria Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -4669,6 +6513,16 @@
             "type": "object",
             "title": "Snapshot"
           },
+          "evaluacion_restricciones": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluacionRestricciones"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "asignado_en": {
             "type": "string",
             "format": "date-time",
@@ -4768,6 +6622,21 @@
         "additionalProperties": false,
         "type": "object",
         "title": "BaseNutrimental"
+      },
+      "Body_crear_importacion_api_v1_importaciones_post": {
+        "properties": {
+          "archivo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Archivo",
+            "description": "Archivo .xlsx o .csv con la plantilla."
+          }
+        },
+        "type": "object",
+        "required": [
+          "archivo"
+        ],
+        "title": "Body_crear_importacion_api_v1_importaciones_post"
       },
       "CalculoIngrediente": {
         "properties": {
@@ -4871,7 +6740,7 @@
           },
           "dia": {
             "type": "integer",
-            "maximum": 7.0,
+            "maximum": 28.0,
             "minimum": 1.0,
             "title": "Dia"
           },
@@ -4897,7 +6766,7 @@
           },
           "dia": {
             "type": "integer",
-            "maximum": 7.0,
+            "maximum": 28.0,
             "minimum": 1.0,
             "title": "Dia"
           },
@@ -4938,6 +6807,131 @@
           "platillos"
         ],
         "title": "ComidaEntrada"
+      },
+      "ComidaGuardadaActualizar": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "platillos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Platillo"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platillos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ComidaGuardadaActualizar"
+      },
+      "ComidaGuardadaCrear": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "platillos": {
+            "items": {
+              "$ref": "#/components/schemas/Platillo"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Platillos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nombre",
+          "platillos"
+        ],
+        "title": "ComidaGuardadaCrear"
+      },
+      "ComidaGuardadaRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "platillos": {
+            "items": {
+              "$ref": "#/components/schemas/Platillo"
+            },
+            "type": "array",
+            "title": "Platillos"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "platillos",
+          "creado_en",
+          "actualizado_en"
+        ],
+        "title": "ComidaGuardadaRespuesta"
+      },
+      "ComidaObjetivoMenu": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "porcentaje_energia": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Porcentaje Energia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nombre",
+          "porcentaje_energia"
+        ],
+        "title": "ComidaObjetivoMenu"
       },
       "ConsentimientoAceptar": {
         "properties": {
@@ -5037,11 +7031,175 @@
         ],
         "title": "ConsentimientoRespuesta"
       },
+      "ConversacionCrear": {
+        "properties": {
+          "paciente_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paciente Id"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ConversacionCrear"
+      },
+      "ConversacionRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "paciente_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paciente Id"
+          },
+          "mensajes": {
+            "items": {
+              "$ref": "#/components/schemas/MensajeRespuesta"
+            },
+            "type": "array",
+            "title": "Mensajes"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titulo",
+          "paciente_id",
+          "mensajes",
+          "creado_en",
+          "actualizado_en"
+        ],
+        "title": "ConversacionRespuesta"
+      },
+      "ConversacionResumen": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "paciente_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paciente Id"
+          },
+          "mensajes_count": {
+            "type": "integer",
+            "title": "Mensajes Count"
+          },
+          "ultimo_mensaje": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Mensaje"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titulo",
+          "paciente_id",
+          "mensajes_count",
+          "ultimo_mensaje",
+          "creado_en",
+          "actualizado_en"
+        ],
+        "title": "ConversacionResumen"
+      },
+      "DecisionPropuesta": {
+        "properties": {
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DecisionPropuesta"
+      },
       "DiaMenu": {
         "properties": {
           "dia": {
             "type": "integer",
-            "maximum": 7.0,
+            "maximum": 28.0,
             "minimum": 1.0,
             "title": "Dia"
           },
@@ -5061,6 +7219,77 @@
           "comidas"
         ],
         "title": "DiaMenu"
+      },
+      "EnvioMensajeRespuesta": {
+        "properties": {
+          "conversacion": {
+            "$ref": "#/components/schemas/ConversacionRespuesta"
+          },
+          "propuesta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PropuestaRespuesta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversacion",
+          "propuesta"
+        ],
+        "title": "EnvioMensajeRespuesta"
+      },
+      "ErrorImportacionRespuesta": {
+        "properties": {
+          "fila": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fila"
+          },
+          "columna": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columna"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fila",
+          "columna",
+          "mensaje"
+        ],
+        "title": "ErrorImportacionRespuesta"
+      },
+      "EstadoImportacion": {
+        "type": "string",
+        "enum": [
+          "pendiente",
+          "procesando",
+          "completada",
+          "con_errores",
+          "fallida"
+        ],
+        "title": "EstadoImportacion"
       },
       "EstadoInvitacion": {
         "type": "string",
@@ -5117,7 +7346,7 @@
               "$ref": "#/components/schemas/DiaMenu"
             },
             "type": "array",
-            "maxItems": 7,
+            "maxItems": 28,
             "minItems": 1,
             "title": "Dias"
           }
@@ -5128,6 +7357,104 @@
           "dias"
         ],
         "title": "EstructuraMenu"
+      },
+      "EvaluacionRestricciones": {
+        "properties": {
+          "menu_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Menu Id"
+          },
+          "paciente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Paciente Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "evaluada_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluada En"
+          },
+          "cumple": {
+            "type": "boolean",
+            "title": "Cumple"
+          },
+          "bloqueada": {
+            "type": "boolean",
+            "title": "Bloqueada"
+          },
+          "incumplidas": {
+            "type": "integer",
+            "title": "Incumplidas"
+          },
+          "no_verificables": {
+            "type": "integer",
+            "title": "No Verificables"
+          },
+          "restricciones": {
+            "items": {
+              "$ref": "#/components/schemas/RestriccionEvaluada"
+            },
+            "type": "array",
+            "title": "Restricciones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "menu_id",
+          "paciente_id",
+          "version",
+          "evaluada_en",
+          "cumple",
+          "bloqueada",
+          "incumplidas",
+          "no_verificables",
+          "restricciones"
+        ],
+        "title": "EvaluacionRestricciones"
+      },
+      "EvaluacionSolicitud": {
+        "properties": {
+          "paciente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Paciente Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "paciente_id"
+        ],
+        "title": "EvaluacionSolicitud"
+      },
+      "EvolucionRespuesta": {
+        "properties": {
+          "antropometria": {
+            "items": {
+              "$ref": "#/components/schemas/AntropometriaRespuesta"
+            },
+            "type": "array",
+            "title": "Antropometria"
+          },
+          "series_laboratorio": {
+            "items": {
+              "$ref": "#/components/schemas/SerieLaboratorio"
+            },
+            "type": "array",
+            "title": "Series Laboratorio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "antropometria",
+          "series_laboratorio"
+        ],
+        "title": "EvolucionRespuesta"
       },
       "Fuente": {
         "properties": {
@@ -5193,6 +7520,124 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportacionRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoImportacion"
+          },
+          "formato": {
+            "type": "string",
+            "title": "Formato"
+          },
+          "nombre_archivo": {
+            "type": "string",
+            "title": "Nombre Archivo"
+          },
+          "tamano_bytes": {
+            "type": "integer",
+            "title": "Tamano Bytes"
+          },
+          "filas": {
+            "type": "integer",
+            "title": "Filas"
+          },
+          "resumen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumen"
+          },
+          "errores": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorImportacionRespuesta"
+            },
+            "type": "array",
+            "title": "Errores"
+          },
+          "menu_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Menu Ids"
+          },
+          "iniciado_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iniciado En"
+          },
+          "terminado_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminado En"
+          },
+          "error_general": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error General"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "estado",
+          "formato",
+          "nombre_archivo",
+          "tamano_bytes",
+          "filas",
+          "resumen",
+          "errores",
+          "menu_ids",
+          "iniciado_en",
+          "terminado_en",
+          "error_general",
+          "creado_en",
+          "actualizado_en"
+        ],
+        "title": "ImportacionRespuesta"
       },
       "Indices": {
         "properties": {
@@ -5678,6 +8123,110 @@
         "type": "object",
         "title": "Macronutrientes"
       },
+      "MemoriaActualizar": {
+        "properties": {
+          "contenido": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Contenido"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contenido"
+        ],
+        "title": "MemoriaActualizar"
+      },
+      "MemoriaCrear": {
+        "properties": {
+          "paciente_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paciente Id"
+          },
+          "contenido": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Contenido"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contenido"
+        ],
+        "title": "MemoriaCrear"
+      },
+      "MemoriaRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "paciente_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paciente Id"
+          },
+          "contenido": {
+            "type": "string",
+            "title": "Contenido"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "paciente_id",
+          "contenido",
+          "creado_en",
+          "actualizado_en"
+        ],
+        "title": "MemoriaRespuesta"
+      },
+      "MensajeCrear": {
+        "properties": {
+          "contenido": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Contenido"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contenido"
+        ],
+        "title": "MensajeCrear"
+      },
       "MensajeRecuperacionRespuesta": {
         "properties": {
           "mensaje": {
@@ -5703,6 +8252,53 @@
           "mensaje"
         ],
         "title": "MensajeRegistroRespuesta"
+      },
+      "MensajeRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rol": {
+            "type": "string",
+            "enum": [
+              "usuario",
+              "asistente"
+            ],
+            "title": "Rol"
+          },
+          "contenido": {
+            "type": "string",
+            "title": "Contenido"
+          },
+          "propuesta_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Propuesta Id"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rol",
+          "contenido",
+          "propuesta_id",
+          "creado_en"
+        ],
+        "title": "MensajeRespuesta"
       },
       "MenuActualizar": {
         "properties": {
@@ -5745,6 +8341,18 @@
                 "type": "null"
               }
             ]
+          },
+          "fecha_inicio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Inicio"
           }
         },
         "additionalProperties": false,
@@ -5812,6 +8420,18 @@
           },
           "estructura": {
             "$ref": "#/components/schemas/EstructuraMenu"
+          },
+          "fecha_inicio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Inicio"
           }
         },
         "additionalProperties": false,
@@ -5822,6 +8442,192 @@
           "estructura"
         ],
         "title": "MenuCrear"
+      },
+      "MenuGeneradoRespuesta": {
+        "properties": {
+          "menu": {
+            "$ref": "#/components/schemas/MenuRespuesta"
+          },
+          "evaluacion_restricciones": {
+            "$ref": "#/components/schemas/EvaluacionRestricciones"
+          },
+          "objetivo": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Objetivo"
+          },
+          "logrado": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Logrado"
+          },
+          "error_objetivo": {
+            "type": "number",
+            "title": "Error Objetivo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "menu",
+          "evaluacion_restricciones",
+          "objetivo",
+          "logrado",
+          "error_objetivo"
+        ],
+        "title": "MenuGeneradoRespuesta"
+      },
+      "MenuGenerar": {
+        "properties": {
+          "paciente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Paciente Id"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "energia_kcal": {
+            "type": "number",
+            "maximum": 20000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Energia Kcal"
+          },
+          "proteina_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proteina G"
+          },
+          "lipidos_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lipidos G"
+          },
+          "hidratos_carbono_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 3000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidratos Carbono G"
+          },
+          "comidas": {
+            "items": {
+              "$ref": "#/components/schemas/ComidaObjetivoMenu"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Comidas"
+          },
+          "alimentos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 2,
+            "title": "Alimentos"
+          },
+          "alimentos_por_comida": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Alimentos Por Comida",
+            "default": 3
+          },
+          "peso_min_g": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Peso Min G",
+            "default": 10
+          },
+          "peso_max_g": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 10.0,
+            "title": "Peso Max G",
+            "default": 500
+          },
+          "semilla": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semilla"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "paciente_id",
+          "nombre",
+          "energia_kcal",
+          "comidas",
+          "alimentos"
+        ],
+        "title": "MenuGenerar"
       },
       "MenuPacienteRespuesta": {
         "properties": {
@@ -5841,6 +8647,28 @@
           },
           "tipo": {
             "$ref": "#/components/schemas/TipoMenu"
+          },
+          "ciclo_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciclo Dias"
+          },
+          "dia_ciclo_actual": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia Ciclo Actual"
           },
           "fecha_inicio": {
             "type": "string",
@@ -5877,6 +8705,8 @@
           "menu_id",
           "nombre",
           "tipo",
+          "ciclo_dias",
+          "dia_ciclo_actual",
           "fecha_inicio",
           "fecha_fin",
           "snapshot",
@@ -6137,6 +8967,44 @@
           "fosforo_mg"
         ],
         "title": "Minerales"
+      },
+      "Nutrimento": {
+        "type": "string",
+        "enum": [
+          "energia_kcal",
+          "proteina_g",
+          "lipidos_g",
+          "hidratos_carbono_g",
+          "fibra_g",
+          "azucar_g",
+          "sodio_mg",
+          "potasio_mg",
+          "fosforo_mg",
+          "calcio_mg",
+          "hierro_mg",
+          "zinc_mg",
+          "selenio_mcg",
+          "vitamina_a_mcg_rae",
+          "vitamina_b1_mg",
+          "vitamina_b2_mg",
+          "vitamina_b3_mg",
+          "vitamina_b5_mg",
+          "vitamina_b6_mg",
+          "folato_b9_mcg",
+          "vitamina_b12_mcg",
+          "vitamina_c_mg",
+          "vitamina_d_mcg",
+          "vitamina_e_mg",
+          "vitamina_k_mcg",
+          "agua_g",
+          "colesterol_mg",
+          "ag_saturados_g",
+          "ag_monoinsaturados_g",
+          "ag_poliinsaturados_g",
+          "carga_glicemica",
+          "alcohol_g"
+        ],
+        "title": "Nutrimento"
       },
       "NutriologoAdminActualizar": {
         "properties": {
@@ -6734,6 +9602,99 @@
         ],
         "title": "Page[AsignacionMenuRespuesta]"
       },
+      "Page_ComidaGuardadaRespuesta_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComidaGuardadaRespuesta"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[ComidaGuardadaRespuesta]"
+      },
+      "Page_ConversacionResumen_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversacionResumen"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[ConversacionResumen]"
+      },
+      "Page_ImportacionRespuesta_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImportacionRespuesta"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[ImportacionRespuesta]"
+      },
       "Page_InvitacionRespuesta_": {
         "properties": {
           "items": {
@@ -6795,6 +9756,37 @@
           "size"
         ],
         "title": "Page[LaboratorioResumenRespuesta]"
+      },
+      "Page_MemoriaRespuesta_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemoriaRespuesta"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[MemoriaRespuesta]"
       },
       "Page_MenuPacienteRespuesta_": {
         "properties": {
@@ -6920,6 +9912,37 @@
         ],
         "title": "Page[PacienteRespuesta]"
       },
+      "Page_PropuestaResumen_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PropuestaResumen"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[PropuestaResumen]"
+      },
       "Page_SolicitudCambioRespuesta_": {
         "properties": {
           "items": {
@@ -7035,6 +10058,263 @@
           "peso_neto_g"
         ],
         "title": "Porcion"
+      },
+      "PropuestaRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "conversacion_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversacion Id"
+          },
+          "paciente_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paciente Id"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "resumen": {
+            "type": "string",
+            "title": "Resumen"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "procesando",
+              "aceptada",
+              "rechazada"
+            ],
+            "title": "Estado"
+          },
+          "menu_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menu Id"
+          },
+          "totales": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totales"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          },
+          "decidido_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidido En"
+          },
+          "menu": {
+            "$ref": "#/components/schemas/MenuCrear"
+          },
+          "evaluacion_restricciones": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluacionRestricciones"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advertencias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "conversacion_id",
+          "paciente_id",
+          "titulo",
+          "resumen",
+          "estado",
+          "menu_id",
+          "totales",
+          "creado_en",
+          "actualizado_en",
+          "decidido_en",
+          "menu",
+          "evaluacion_restricciones",
+          "advertencias"
+        ],
+        "title": "PropuestaRespuesta"
+      },
+      "PropuestaResumen": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "conversacion_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversacion Id"
+          },
+          "paciente_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paciente Id"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "resumen": {
+            "type": "string",
+            "title": "Resumen"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "procesando",
+              "aceptada",
+              "rechazada"
+            ],
+            "title": "Estado"
+          },
+          "menu_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menu Id"
+          },
+          "totales": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totales"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          },
+          "decidido_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidido En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "conversacion_id",
+          "paciente_id",
+          "titulo",
+          "resumen",
+          "estado",
+          "menu_id",
+          "totales",
+          "creado_en",
+          "actualizado_en",
+          "decidido_en"
+        ],
+        "title": "PropuestaResumen"
+      },
+      "PuntoLaboratorio": {
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "valor": {
+            "type": "number",
+            "title": "Valor"
+          },
+          "fuera_de_referencia": {
+            "type": "boolean",
+            "title": "Fuera De Referencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha",
+          "valor",
+          "fuera_de_referencia"
+        ],
+        "title": "PuntoLaboratorio"
       },
       "RechazoRequest": {
         "properties": {
@@ -7235,6 +10515,266 @@
         ],
         "title": "RestablecerContrasenaRequest"
       },
+      "RestriccionActualizar": {
+        "properties": {
+          "minimo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo"
+          },
+          "maximo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximo"
+          },
+          "estricta": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estricta"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RestriccionActualizar"
+      },
+      "RestriccionCrear": {
+        "properties": {
+          "nutrimento": {
+            "$ref": "#/components/schemas/Nutrimento"
+          },
+          "minimo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo"
+          },
+          "maximo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximo"
+          },
+          "estricta": {
+            "type": "boolean",
+            "title": "Estricta",
+            "default": false
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nutrimento"
+        ],
+        "title": "RestriccionCrear"
+      },
+      "RestriccionEvaluada": {
+        "properties": {
+          "restriccion_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Restriccion Id"
+          },
+          "nutrimento": {
+            "$ref": "#/components/schemas/Nutrimento"
+          },
+          "minimo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo"
+          },
+          "maximo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximo"
+          },
+          "estricta": {
+            "type": "boolean",
+            "title": "Estricta"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "cumple",
+              "bajo",
+              "alto",
+              "sin_dato"
+            ],
+            "title": "Estado"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "restriccion_id",
+          "nutrimento",
+          "minimo",
+          "maximo",
+          "estricta",
+          "valor",
+          "estado",
+          "mensaje"
+        ],
+        "title": "RestriccionEvaluada"
+      },
+      "RestriccionRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "paciente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Paciente Id"
+          },
+          "nutrimento": {
+            "$ref": "#/components/schemas/Nutrimento"
+          },
+          "minimo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo"
+          },
+          "maximo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximo"
+          },
+          "estricta": {
+            "type": "boolean",
+            "title": "Estricta"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "paciente_id",
+          "nutrimento",
+          "minimo",
+          "maximo",
+          "estricta",
+          "nota",
+          "creado_en",
+          "actualizado_en"
+        ],
+        "title": "RestriccionRespuesta"
+      },
       "ResultadoRegistrar": {
         "properties": {
           "analito_id": {
@@ -7316,6 +10856,61 @@
           "admin"
         ],
         "title": "RolUsuario"
+      },
+      "SerieLaboratorio": {
+        "properties": {
+          "analito_clave": {
+            "type": "string",
+            "title": "Analito Clave"
+          },
+          "analito_nombre": {
+            "type": "string",
+            "title": "Analito Nombre"
+          },
+          "unidad": {
+            "type": "string",
+            "title": "Unidad"
+          },
+          "ref_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Min"
+          },
+          "ref_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Max"
+          },
+          "puntos": {
+            "items": {
+              "$ref": "#/components/schemas/PuntoLaboratorio"
+            },
+            "type": "array",
+            "title": "Puntos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "analito_clave",
+          "analito_nombre",
+          "unidad",
+          "ref_min",
+          "ref_max",
+          "puntos"
+        ],
+        "title": "SerieLaboratorio"
       },
       "SolicitudCambioCrear": {
         "properties": {
@@ -7440,7 +11035,8 @@
         "type": "string",
         "enum": [
           "diario",
-          "semanal"
+          "semanal",
+          "ciclico"
         ],
         "title": "TipoMenu"
       },

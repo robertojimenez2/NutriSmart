@@ -13,13 +13,15 @@ type Fila = { analito_id: string; valor: string };
 export function FormularioLaboratorio({
   pacienteId,
   analitos,
+  fechaInicial,
 }: {
   pacienteId: string;
   analitos: Analito[];
+  fechaInicial: string;
 }) {
   const router = useRouter();
   const aviso = useRef<HTMLDivElement>(null);
-  const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10));
+  const [fecha, setFecha] = useState(fechaInicial);
   const [notas, setNotas] = useState("");
   const [filas, setFilas] = useState<Fila[]>([
     { analito_id: analitos[0]?.id ?? "", valor: "" },

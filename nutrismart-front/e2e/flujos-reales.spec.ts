@@ -103,17 +103,18 @@ test.describe("flujos reales con persistencia", () => {
     await expect(page.getByRole("status")).toContainText("Cálculo actualizado", {
       timeout: 20_000,
     });
-    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Borrador guardado.")).toBeVisible();
     await page.getByRole("button", { name: "Calcular menú" }).click();
     await expect(page.getByText("Menú calculado y vigente.")).toBeVisible();
 
-    const panel = page.getByRole("complementary", {
-      name: "Panel nutrimental en vivo",
-    });
-    await panel.getByLabel("Paciente").selectOption(pacienteId);
-    await panel.getByLabel("Fecha de inicio").fill(hoyLocal());
-    await panel.getByRole("button", { name: "Asignar menú" }).click();
+    await page.getByRole("button", { name: "Asignar menú" }).click();
+    const dialogoAsignar = page.getByRole("dialog", { name: "Asignar menú" });
+    await dialogoAsignar.getByLabel("Paciente").selectOption(pacienteId);
+    await dialogoAsignar.getByLabel("Fecha de inicio").fill(hoyLocal());
+    await dialogoAsignar
+      .getByRole("button", { name: "Confirmar asignación" })
+      .click();
     await expect(
       page.getByText("El paciente recibió una copia fija."),
     ).toBeVisible();
@@ -154,8 +155,17 @@ test.describe("flujos reales con persistencia", () => {
       JSON.stringify(asignado!.snapshot.estructura),
     ).toContain('"peso_g":150');
 
+    const pdfNutriologo = await page.request.get(
+      `/api/gateway/api/v1/menus/${menuId}/exportar?formato=pdf`,
+    );
+    expect(pdfNutriologo.status()).toBe(200);
+    expect(pdfNutriologo.headers()["content-type"]).toContain("application/pdf");
+    expect(Buffer.from(await pdfNutriologo.body()).subarray(0, 4).toString()).toBe(
+      "%PDF",
+    );
+
     await page.getByLabel("Peso (g)").fill("200");
-    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Borrador guardado.")).toBeVisible();
     await page.getByRole("button", { name: "Calcular menú" }).click();
     await expect(page.getByText("Menú calculado y vigente.")).toBeVisible();
@@ -185,6 +195,12 @@ test.describe("flujos reales con persistencia", () => {
       paginaPaciente.getByRole("heading", { name: menuNombre }),
     ).toBeVisible();
     await expect(paginaPaciente.getByText(/150 g/)).toBeVisible();
+    const csvPaciente = await paginaPaciente.request.get(
+      `/api/gateway/api/v1/pacientes/me/menus/${asignado!.id}/exportar?formato=csv`,
+    );
+    expect(csvPaciente.status()).toBe(200);
+    expect(csvPaciente.headers()["content-type"]).toContain("text/csv");
+    expect(await csvPaciente.text()).toContain("TOTAL DEL MENÚ");
     await contextoPaciente.close();
   });
 
@@ -380,7 +396,11 @@ test.describe("flujos reales con persistencia", () => {
     await page.getByRole("button", { name: "Guardar estudio" }).click();
     await expect(page.getByText("Estudio guardado.")).toBeVisible();
 
-    await page.getByRole("link", { name: fecha }).first().click();
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: notas })
+      .getByRole("link", { name: fecha })
+      .click();
     await page.waitForURL(/\/laboratorios\/[0-9a-f-]+$/);
     await expect(
       page.getByRole("heading", { name: "Resultados del estudio" }),
@@ -388,7 +408,12 @@ test.describe("flujos reales con persistencia", () => {
     await expect(
       page.getByText("Glucosa sérica", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(notas)).toBeVisible();
+    await expect(
+      page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "Notas" }) })
+        .getByText(notas, { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Cronología del paciente" }),
     ).toBeVisible();

@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 class TipoMenu(StrEnum):
     diario = "diario"
     semanal = "semanal"
+    ciclico = "ciclico"
 
 
 class EstadoMenu(StrEnum):
@@ -49,6 +50,12 @@ def _valores(enum_clase: type[StrEnum]) -> list[str]:
 
 class Menu(Base, TimestampMixin):
     __tablename__ = "menus"
+    __table_args__ = (
+        CheckConstraint(
+            "ciclo_dias IS NULL OR (ciclo_dias >= 1 AND ciclo_dias <= 28)",
+            name="ciclo_dias_en_rango",
+        ),
+    )
     __mapper_args__ = {"eager_defaults": True}
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -89,6 +96,26 @@ class Menu(Base, TimestampMixin):
     asignaciones: Mapped[list[AsignacionMenu]] = relationship(
         back_populates="menu", lazy="raise"
     )
+
+
+class ComidaGuardada(Base, TimestampMixin):
+    __tablename__ = "comidas_guardadas"
+    __mapper_args__ = {"eager_defaults": True}
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    nutriologo_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("nutriologos.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    nombre: Mapped[str] = mapped_column(String(120), nullable=False)
+    platillos: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False
+    )
+    eliminado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    nutriologo: Mapped[Nutriologo] = relationship(lazy="raise")
 
 
 class AsignacionMenu(Base):

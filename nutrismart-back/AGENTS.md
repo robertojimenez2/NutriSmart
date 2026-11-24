@@ -25,11 +25,11 @@ La fuente de verdad de reglas de negocio, RF/RNF, contrato de API y modelo de da
 
 ## Estado (resumen)
 
-La Fase 1 del backend está implementada: identidad y autenticación (JWT, Argon2, rotación de refresh tokens, recuperación de contraseña), administración, invitaciones y vínculo con consentimiento versionado, antropometría y laboratorios, catálogo de alimentos en MongoDB con ETL de USDA, menús con cálculo, ajustes y snapshots, bitácora append-only, límites de intentos, `/health` y CI. Migraciones `0001` a `0008`.
+La Fase 1 del backend está implementada: identidad y autenticación (JWT, Argon2, rotación de refresh tokens, recuperación de contraseña), administración, invitaciones y vínculo con consentimiento versionado, antropometría y laboratorios, catálogo de alimentos en MongoDB con ETL de USDA (FNDDS y FoodData Central), BAM y SMAE, menús con cálculo, ajustes y snapshots, comidas guardadas reutilizables, evolución clínica por series (RF26), restricciones nutrimentales configurables con evaluación, bloqueo configurable, generación automática de menús diarios y menús cíclicos manuales de hasta 28 días (RF27), importación XLSX/CSV con plantilla y procesamiento en segundo plano con Redis/ARQ (RF29), exportación CSV/XLSX/PDF (RF30), asistente de IA supervisado con conversaciones, propuestas, memoria y anonimización (RF28), bitácora append-only, límites de intentos, `/health` y CI. Migraciones `0001` a `0012`. El SMAE se extrae con `scripts/extraer_smae.py` y se importa con `scripts/importar_smae.py`; el usuario confirmó autorización escrita y las 2,871 filas se importan en cuarentena (`extra.requiere_revision = true`). `scripts/validar_smae.py` activó automáticamente 1,726 filas con corrección heurística de decimales (`extra.validacion_automatica = true`), 6 filas curadas se activan con `scripts/activar_muestra_smae.py` (`extra.muestra_prueba = true`) y 1,139 siguen inactivas hasta validación clínica. Ninguna activación automática sustituye la revisión clínica. El catálogo acepta `fuente=usda|smae|bam`; `usda` incluye `usda` y `usda_fndds`.
 
 Pendientes que no dependen de código: aprobación legal del aviso de privacidad (`AVISO_PRIVACIDAD_VERSION` y `AVISO_PRIVACIDAD_TEXTO`; sin ellos producción no arranca), validación clínica de rangos de referencia de analitos (`ref_min/ref_max` en `null`), casos de referencia del motor firmados por el nutriólogo asesor, política para menores de 18 años y decisión sobre el registro de pacientes por invitación (hoy 201/409, puede revelar si un correo existe).
 
-Fuera de la Fase 1: asistente de IA, importación/exportación, reglas clínicas, generación automática y menús cíclicos, evolución del paciente, baja de cuenta (ARCO).
+Fuera de la Fase 1: baja de cuenta (ARCO). La evolución clínica por series (RF26), RF27 (restricciones configurables, evaluación, generación automática de menús diarios y menús cíclicos manuales), RF28 (asistente de IA con propuestas, memoria y anonimización), RF29 (importación XLSX/CSV con worker ARQ) y RF30 (exportación CSV/XLSX/PDF, adelantada para imprimir el plan semanal) ya están implementadas. El asistente usa MongoDB para conversaciones, propuestas y memoria con TTL de 30 días; el proveedor compatible con OpenAI está deshabilitado por defecto (`ASISTENTE_LLM_*`) y, sin él, los mensajes responden 503.
 
 ## Estructura
 
@@ -41,12 +41,13 @@ nutrismart-back/
 │   ├── main.py            # app, routers bajo /api/v1, CORS, lifespan con validación de configuración
 │   ├── api/               # routers: solo HTTP
 │   ├── services/          # lógica de negocio, orquestación, bitácora
-│   ├── repositories/      # único acceso a PostgreSQL y MongoDB
+│   ├── repositories/      # único acceso a PostgreSQL y MongoDB (incluye asistente)
 │   ├── models/            # SQLAlchemy
 │   ├── schemas/           # Pydantic (Crear / Actualizar / Respuesta)
 │   ├── db/                # postgres.py, mongo.py
 │   ├── core/              # config, security, deps, exceptions
 │   ├── domain/calculo/    # motor de cálculo: lógica PURA
+│   ├── domain/asistente/  # anonimización: lógica PURA
 │   └── scripts/           # ETL, seeds, admin inicial, limpieza de tokens, respaldo
 ├── tests/ · migrations/ · openapi.json · pyproject.toml · uv.lock · Dockerfile · .env.example
 ```

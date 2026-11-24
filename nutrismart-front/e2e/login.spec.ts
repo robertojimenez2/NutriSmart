@@ -7,10 +7,10 @@ const contrasena =
 function buscarGalleta(
   galletas: { name: string }[],
   nombre: string,
-): { name: string; httpOnly?: boolean } | undefined {
+): { name: string; httpOnly?: boolean; expires?: number } | undefined {
   return galletas.find(
     (galleta) => galleta.name === nombre || galleta.name === `__Host-${nombre}`,
-  ) as { name: string; httpOnly?: boolean } | undefined;
+  ) as { name: string; httpOnly?: boolean; expires?: number } | undefined;
 }
 
 test("inicia sesión, protege la sesión y cierra sesión", async ({
@@ -34,6 +34,12 @@ test("inicia sesión, protege la sesión y cierra sesión", async ({
   const refresco = buscarGalleta(galletas, "ns_refresh");
   expect(acceso?.httpOnly).toBe(true);
   expect(refresco?.httpOnly).toBe(true);
+  expect(refresco?.expires).toBeGreaterThan(
+    Date.now() / 1000 + 4 * 60 * 60 - 30,
+  );
+  expect(refresco?.expires).toBeLessThan(
+    Date.now() / 1000 + 4 * 60 * 60 + 30,
+  );
 
   await page.goto("/nutriologo/pacientes");
   await expect(

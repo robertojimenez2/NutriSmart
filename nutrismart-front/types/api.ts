@@ -551,6 +551,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pacientes/me/menus/{asignacion_id}/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exportar uno de mis menús asignados */
+        get: operations["exportar_mi_menu_api_v1_pacientes_me_menus__asignacion_id__exportar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pacientes/{paciente_id}/menus/{asignacion_id}/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exportar un menú asignado a un paciente propio */
+        get: operations["exportar_menu_de_paciente_api_v1_pacientes__paciente_id__menus__asignacion_id__exportar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pacientes/{paciente_id}/menus": {
         parameters: {
             query?: never;
@@ -566,6 +600,43 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar mis comidas guardadas */
+        get: operations["listar_comidas_guardadas_api_v1_comidas_get"];
+        put?: never;
+        /** Guardar una comida reutilizable */
+        post: operations["crear_comida_guardada_api_v1_comidas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comidas/{comida_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar una comida guardada propia */
+        get: operations["obtener_comida_guardada_api_v1_comidas__comida_id__get"];
+        put?: never;
+        post?: never;
+        /** Eliminar lógicamente una comida guardada */
+        delete: operations["eliminar_comida_guardada_api_v1_comidas__comida_id__delete"];
+        options?: never;
+        head?: never;
+        /** Actualizar una comida guardada */
+        patch: operations["actualizar_comida_guardada_api_v1_comidas__comida_id__patch"];
         trace?: never;
     };
     "/api/v1/pacientes": {
@@ -742,6 +813,42 @@ export interface paths {
         patch: operations["actualizar_paciente_api_v1_pacientes__paciente_id__patch"];
         trace?: never;
     };
+    "/api/v1/pacientes/{paciente_id}/restricciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar restricciones de un paciente propio */
+        get: operations["listar_restricciones_api_v1_pacientes__paciente_id__restricciones_get"];
+        put?: never;
+        /** Configurar una restricción nutrimental */
+        post: operations["crear_restriccion_api_v1_pacientes__paciente_id__restricciones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pacientes/{paciente_id}/restricciones/{restriccion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eliminar una restricción nutrimental */
+        delete: operations["eliminar_restriccion_api_v1_pacientes__paciente_id__restricciones__restriccion_id__delete"];
+        options?: never;
+        head?: never;
+        /** Actualizar una restricción nutrimental */
+        patch: operations["actualizar_restriccion_api_v1_pacientes__paciente_id__restricciones__restriccion_id__patch"];
+        trace?: never;
+    };
     "/api/v1/analitos": {
         parameters: {
             query?: never;
@@ -853,6 +960,26 @@ export interface paths {
         patch: operations["actualizar_laboratorio_api_v1_pacientes__paciente_id__laboratorios__laboratorio_id__patch"];
         trace?: never;
     };
+    "/api/v1/pacientes/{paciente_id}/evolucion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar la evolución clínica de un paciente propio
+         * @description Series de antropometría y resultados de laboratorio agrupados por analito, en orden cronológico ascendente. Incluye el IMC calculado y la marca de referencia de cada punto; no agrega categorías clínicas.
+         */
+        get: operations["consultar_evolucion_api_v1_pacientes__paciente_id__evolucion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/alimentos": {
         parameters: {
             query?: never;
@@ -925,6 +1052,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/menus/generar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generar automáticamente un menú diario */
+        post: operations["generar_menu_api_v1_menus_generar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/menus/{menu_id}": {
         parameters: {
             query?: never;
@@ -942,6 +1086,23 @@ export interface paths {
         head?: never;
         /** Actualizar un menú */
         patch: operations["actualizar_menu_api_v1_menus__menu_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/menus/{menu_id}/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exportar un menú y sus cálculos */
+        get: operations["exportar_menu_api_v1_menus__menu_id__exportar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/menus/{menu_id}/comidas": {
@@ -1013,6 +1174,23 @@ export interface paths {
         patch: operations["ajustar_menu_api_v1_menus__menu_id__ajustes_patch"];
         trace?: never;
     };
+    "/api/v1/menus/{menu_id}/evaluar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluar un menú contra las restricciones de un paciente */
+        post: operations["evaluar_menu_api_v1_menus__menu_id__evaluar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/menus/{menu_id}/asignar": {
         parameters: {
             query?: never;
@@ -1024,6 +1202,58 @@ export interface paths {
         put?: never;
         /** Asignar un menú vigente a un paciente vinculado */
         post: operations["asignar_menu_api_v1_menus__menu_id__asignar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/plantilla": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descargar la plantilla de importación */
+        get: operations["descargar_plantilla_api_v1_importaciones_plantilla_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar mis importaciones */
+        get: operations["listar_importaciones_api_v1_importaciones_get"];
+        put?: never;
+        /** Importar menús desde CSV o XLSX */
+        post: operations["crear_importacion_api_v1_importaciones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{importacion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar una importación */
+        get: operations["obtener_importacion_api_v1_importaciones__importacion_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1042,6 +1272,163 @@ export interface paths {
         /** Previsualizar un cálculo sin guardarlo */
         post: operations["previsualizar_calculo_api_v1_calculos_preview_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/conversaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar mis conversaciones con el asistente */
+        get: operations["listar_conversaciones_api_v1_asistente_conversaciones_get"];
+        put?: never;
+        /** Crear una conversación con el asistente */
+        post: operations["crear_conversacion_api_v1_asistente_conversaciones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/conversaciones/{conversacion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar una conversación */
+        get: operations["obtener_conversacion_api_v1_asistente_conversaciones__conversacion_id__get"];
+        put?: never;
+        post?: never;
+        /** Eliminar una conversación */
+        delete: operations["eliminar_conversacion_api_v1_asistente_conversaciones__conversacion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/conversaciones/{conversacion_id}/mensajes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar un mensaje y recibir una propuesta (sin aplicarla) */
+        post: operations["enviar_mensaje_api_v1_asistente_conversaciones__conversacion_id__mensajes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/propuestas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar propuestas del asistente */
+        get: operations["listar_propuestas_api_v1_asistente_propuestas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/propuestas/{propuesta_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar una propuesta */
+        get: operations["obtener_propuesta_api_v1_asistente_propuestas__propuesta_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/propuestas/{propuesta_id}/aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aceptar una propuesta y crear el menú en borrador */
+        post: operations["aceptar_propuesta_api_v1_asistente_propuestas__propuesta_id__aceptar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/propuestas/{propuesta_id}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechazar una propuesta sin crear el menú */
+        post: operations["rechazar_propuesta_api_v1_asistente_propuestas__propuesta_id__rechazar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/memoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar la memoria revisable del asistente */
+        get: operations["listar_memoria_api_v1_asistente_memoria_get"];
+        put?: never;
+        /** Agregar una nota a la memoria del asistente */
+        post: operations["crear_memoria_api_v1_asistente_memoria_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/asistente/memoria/{memoria_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Actualizar una nota de memoria */
+        put: operations["actualizar_memoria_api_v1_asistente_memoria__memoria_id__put"];
+        post?: never;
+        /** Eliminar una nota de memoria */
+        delete: operations["eliminar_memoria_api_v1_asistente_memoria__memoria_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1282,6 +1669,7 @@ export interface components {
             snapshot: {
                 [key: string]: unknown;
             };
+            evaluacion_restricciones?: components["schemas"]["EvaluacionRestricciones"] | null;
             /**
              * Asignado En
              * Format: date-time
@@ -1328,6 +1716,14 @@ export interface components {
              * @constant
              */
             unidad: "g";
+        };
+        /** Body_crear_importacion_api_v1_importaciones_post */
+        Body_crear_importacion_api_v1_importaciones_post: {
+            /**
+             * Archivo
+             * @description Archivo .xlsx o .csv con la plantilla.
+             */
+            archivo: string;
         };
         /** CalculoIngrediente */
         CalculoIngrediente: {
@@ -1383,6 +1779,49 @@ export interface components {
             /** Platillos */
             platillos: components["schemas"]["Platillo"][];
         };
+        /** ComidaGuardadaActualizar */
+        ComidaGuardadaActualizar: {
+            /** Nombre */
+            nombre?: string | null;
+            /** Platillos */
+            platillos?: components["schemas"]["Platillo"][] | null;
+        };
+        /** ComidaGuardadaCrear */
+        ComidaGuardadaCrear: {
+            /** Nombre */
+            nombre: string;
+            /** Platillos */
+            platillos: components["schemas"]["Platillo"][];
+        };
+        /** ComidaGuardadaRespuesta */
+        ComidaGuardadaRespuesta: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /** Platillos */
+            platillos: components["schemas"]["Platillo"][];
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
+        };
+        /** ComidaObjetivoMenu */
+        ComidaObjetivoMenu: {
+            /** Nombre */
+            nombre: string;
+            /** Porcentaje Energia */
+            porcentaje_energia: number;
+        };
         /** ConsentimientoAceptar */
         ConsentimientoAceptar: {
             /** Aviso Version */
@@ -1425,6 +1864,68 @@ export interface components {
             /** Revocado En */
             revocado_en: string | null;
         };
+        /** ConversacionCrear */
+        ConversacionCrear: {
+            /** Paciente Id */
+            paciente_id?: string | null;
+            /** Titulo */
+            titulo?: string | null;
+        };
+        /** ConversacionRespuesta */
+        ConversacionRespuesta: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Titulo */
+            titulo: string;
+            /** Paciente Id */
+            paciente_id: string | null;
+            /** Mensajes */
+            mensajes: components["schemas"]["MensajeRespuesta"][];
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
+        };
+        /** ConversacionResumen */
+        ConversacionResumen: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Titulo */
+            titulo: string;
+            /** Paciente Id */
+            paciente_id: string | null;
+            /** Mensajes Count */
+            mensajes_count: number;
+            /** Ultimo Mensaje */
+            ultimo_mensaje: string | null;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
+        };
+        /** DecisionPropuesta */
+        DecisionPropuesta: {
+            /** Motivo */
+            motivo?: string | null;
+        };
         /** DiaMenu */
         DiaMenu: {
             /** Dia */
@@ -1432,6 +1933,25 @@ export interface components {
             /** Comidas */
             comidas: components["schemas"]["Comida"][];
         };
+        /** EnvioMensajeRespuesta */
+        EnvioMensajeRespuesta: {
+            conversacion: components["schemas"]["ConversacionRespuesta"];
+            propuesta: components["schemas"]["PropuestaRespuesta"] | null;
+        };
+        /** ErrorImportacionRespuesta */
+        ErrorImportacionRespuesta: {
+            /** Fila */
+            fila: number | null;
+            /** Columna */
+            columna: string | null;
+            /** Mensaje */
+            mensaje: string;
+        };
+        /**
+         * EstadoImportacion
+         * @enum {string}
+         */
+        EstadoImportacion: "pendiente" | "procesando" | "completada" | "con_errores" | "fallida";
         /**
          * EstadoInvitacion
          * @enum {string}
@@ -1462,6 +1982,51 @@ export interface components {
             /** Dias */
             dias: components["schemas"]["DiaMenu"][];
         };
+        /** EvaluacionRestricciones */
+        EvaluacionRestricciones: {
+            /**
+             * Menu Id
+             * Format: uuid
+             */
+            menu_id: string;
+            /**
+             * Paciente Id
+             * Format: uuid
+             */
+            paciente_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Evaluada En
+             * Format: date-time
+             */
+            evaluada_en: string;
+            /** Cumple */
+            cumple: boolean;
+            /** Bloqueada */
+            bloqueada: boolean;
+            /** Incumplidas */
+            incumplidas: number;
+            /** No Verificables */
+            no_verificables: number;
+            /** Restricciones */
+            restricciones: components["schemas"]["RestriccionEvaluada"][];
+        };
+        /** EvaluacionSolicitud */
+        EvaluacionSolicitud: {
+            /**
+             * Paciente Id
+             * Format: uuid
+             */
+            paciente_id: string;
+        };
+        /** EvolucionRespuesta */
+        EvolucionRespuesta: {
+            /** Antropometria */
+            antropometria: components["schemas"]["AntropometriaRespuesta"][];
+            /** Series Laboratorio */
+            series_laboratorio: components["schemas"]["SerieLaboratorio"][];
+        };
         /** Fuente */
         Fuente: {
             /** Tipo */
@@ -1477,6 +2042,47 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImportacionRespuesta */
+        ImportacionRespuesta: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            estado: components["schemas"]["EstadoImportacion"];
+            /** Formato */
+            formato: string;
+            /** Nombre Archivo */
+            nombre_archivo: string;
+            /** Tamano Bytes */
+            tamano_bytes: number;
+            /** Filas */
+            filas: number;
+            /** Resumen */
+            resumen: {
+                [key: string]: unknown;
+            } | null;
+            /** Errores */
+            errores: components["schemas"]["ErrorImportacionRespuesta"][];
+            /** Menu Ids */
+            menu_ids: string[];
+            /** Iniciado En */
+            iniciado_en: string | null;
+            /** Terminado En */
+            terminado_en: string | null;
+            /** Error General */
+            error_general: string | null;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
         };
         /** Indices */
         Indices: {
@@ -1657,6 +2263,45 @@ export interface components {
             /** Hidratos Carbono G */
             hidratos_carbono_g?: number | null;
         };
+        /** MemoriaActualizar */
+        MemoriaActualizar: {
+            /** Contenido */
+            contenido: string;
+        };
+        /** MemoriaCrear */
+        MemoriaCrear: {
+            /** Paciente Id */
+            paciente_id?: string | null;
+            /** Contenido */
+            contenido: string;
+        };
+        /** MemoriaRespuesta */
+        MemoriaRespuesta: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Paciente Id */
+            paciente_id: string | null;
+            /** Contenido */
+            contenido: string;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
+        };
+        /** MensajeCrear */
+        MensajeCrear: {
+            /** Contenido */
+            contenido: string;
+        };
         /** MensajeRecuperacionRespuesta */
         MensajeRecuperacionRespuesta: {
             /** Mensaje */
@@ -1667,6 +2312,28 @@ export interface components {
             /** Mensaje */
             mensaje: string;
         };
+        /** MensajeRespuesta */
+        MensajeRespuesta: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "usuario" | "asistente";
+            /** Contenido */
+            contenido: string;
+            /** Propuesta Id */
+            propuesta_id: string | null;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+        };
         /** MenuActualizar */
         MenuActualizar: {
             /** Version */
@@ -1676,6 +2343,8 @@ export interface components {
             /** Descripcion */
             descripcion?: string | null;
             estructura?: components["schemas"]["EstructuraMenu"] | null;
+            /** Fecha Inicio */
+            fecha_inicio?: string | null;
         };
         /** MenuAsignar */
         MenuAsignar: {
@@ -1700,6 +2369,64 @@ export interface components {
             descripcion?: string | null;
             tipo: components["schemas"]["TipoMenu"];
             estructura: components["schemas"]["EstructuraMenu"];
+            /** Fecha Inicio */
+            fecha_inicio?: string | null;
+        };
+        /** MenuGeneradoRespuesta */
+        MenuGeneradoRespuesta: {
+            menu: components["schemas"]["MenuRespuesta"];
+            evaluacion_restricciones: components["schemas"]["EvaluacionRestricciones"];
+            /** Objetivo */
+            objetivo: {
+                [key: string]: number | null;
+            };
+            /** Logrado */
+            logrado: {
+                [key: string]: number | null;
+            };
+            /** Error Objetivo */
+            error_objetivo: number;
+        };
+        /** MenuGenerar */
+        MenuGenerar: {
+            /**
+             * Paciente Id
+             * Format: uuid
+             */
+            paciente_id: string;
+            /** Nombre */
+            nombre: string;
+            /** Descripcion */
+            descripcion?: string | null;
+            /** Energia Kcal */
+            energia_kcal: number;
+            /** Proteina G */
+            proteina_g?: number | null;
+            /** Lipidos G */
+            lipidos_g?: number | null;
+            /** Hidratos Carbono G */
+            hidratos_carbono_g?: number | null;
+            /** Comidas */
+            comidas: components["schemas"]["ComidaObjetivoMenu"][];
+            /** Alimentos */
+            alimentos: string[];
+            /**
+             * Alimentos Por Comida
+             * @default 3
+             */
+            alimentos_por_comida: number;
+            /**
+             * Peso Min G
+             * @default 10
+             */
+            peso_min_g: number;
+            /**
+             * Peso Max G
+             * @default 500
+             */
+            peso_max_g: number;
+            /** Semilla */
+            semilla?: number | null;
         };
         /** MenuPacienteRespuesta */
         MenuPacienteRespuesta: {
@@ -1716,6 +2443,10 @@ export interface components {
             /** Nombre */
             nombre: string;
             tipo: components["schemas"]["TipoMenu"];
+            /** Ciclo Dias */
+            ciclo_dias: number | null;
+            /** Dia Ciclo Actual */
+            dia_ciclo_actual: number | null;
             /**
              * Fecha Inicio
              * Format: date
@@ -1804,6 +2535,11 @@ export interface components {
             /** Zinc Mg */
             zinc_mg?: number | null;
         };
+        /**
+         * Nutrimento
+         * @enum {string}
+         */
+        Nutrimento: "energia_kcal" | "proteina_g" | "lipidos_g" | "hidratos_carbono_g" | "fibra_g" | "azucar_g" | "sodio_mg" | "potasio_mg" | "fosforo_mg" | "calcio_mg" | "hierro_mg" | "zinc_mg" | "selenio_mcg" | "vitamina_a_mcg_rae" | "vitamina_b1_mg" | "vitamina_b2_mg" | "vitamina_b3_mg" | "vitamina_b5_mg" | "vitamina_b6_mg" | "folato_b9_mcg" | "vitamina_b12_mcg" | "vitamina_c_mg" | "vitamina_d_mcg" | "vitamina_e_mg" | "vitamina_k_mcg" | "agua_g" | "colesterol_mg" | "ag_saturados_g" | "ag_monoinsaturados_g" | "ag_poliinsaturados_g" | "carga_glicemica" | "alcohol_g";
         /** NutriologoAdminActualizar */
         NutriologoAdminActualizar: {
             /** Nombre */
@@ -1975,6 +2711,39 @@ export interface components {
             /** Size */
             size: number;
         };
+        /** Page[ComidaGuardadaRespuesta] */
+        Page_ComidaGuardadaRespuesta_: {
+            /** Items */
+            items: components["schemas"]["ComidaGuardadaRespuesta"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+        };
+        /** Page[ConversacionResumen] */
+        Page_ConversacionResumen_: {
+            /** Items */
+            items: components["schemas"]["ConversacionResumen"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+        };
+        /** Page[ImportacionRespuesta] */
+        Page_ImportacionRespuesta_: {
+            /** Items */
+            items: components["schemas"]["ImportacionRespuesta"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+        };
         /** Page[InvitacionRespuesta] */
         Page_InvitacionRespuesta_: {
             /** Items */
@@ -1990,6 +2759,17 @@ export interface components {
         Page_LaboratorioResumenRespuesta_: {
             /** Items */
             items: components["schemas"]["LaboratorioResumenRespuesta"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+        };
+        /** Page[MemoriaRespuesta] */
+        Page_MemoriaRespuesta_: {
+            /** Items */
+            items: components["schemas"]["MemoriaRespuesta"][];
             /** Total */
             total: number;
             /** Page */
@@ -2041,6 +2821,17 @@ export interface components {
             /** Size */
             size: number;
         };
+        /** Page[PropuestaResumen] */
+        Page_PropuestaResumen_: {
+            /** Items */
+            items: components["schemas"]["PropuestaResumen"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+        };
         /** Page[SolicitudCambioRespuesta] */
         Page_SolicitudCambioRespuesta_: {
             /** Items */
@@ -2074,6 +2865,106 @@ export interface components {
             peso_bruto_g: number | null;
             /** Peso Neto G */
             peso_neto_g: number | null;
+        };
+        /** PropuestaRespuesta */
+        PropuestaRespuesta: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Conversacion Id
+             * Format: uuid
+             */
+            conversacion_id: string;
+            /** Paciente Id */
+            paciente_id: string | null;
+            /** Titulo */
+            titulo: string;
+            /** Resumen */
+            resumen: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendiente" | "procesando" | "aceptada" | "rechazada";
+            /** Menu Id */
+            menu_id: string | null;
+            /** Totales */
+            totales: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
+            /** Decidido En */
+            decidido_en: string | null;
+            menu: components["schemas"]["MenuCrear"];
+            evaluacion_restricciones: components["schemas"]["EvaluacionRestricciones"] | null;
+            /** Advertencias */
+            advertencias: string[];
+        };
+        /** PropuestaResumen */
+        PropuestaResumen: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Conversacion Id
+             * Format: uuid
+             */
+            conversacion_id: string;
+            /** Paciente Id */
+            paciente_id: string | null;
+            /** Titulo */
+            titulo: string;
+            /** Resumen */
+            resumen: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendiente" | "procesando" | "aceptada" | "rechazada";
+            /** Menu Id */
+            menu_id: string | null;
+            /** Totales */
+            totales: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
+            /** Decidido En */
+            decidido_en: string | null;
+        };
+        /** PuntoLaboratorio */
+        PuntoLaboratorio: {
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Valor */
+            valor: number;
+            /** Fuera De Referencia */
+            fuera_de_referencia: boolean;
         };
         /** RechazoRequest */
         RechazoRequest: {
@@ -2135,6 +3026,88 @@ export interface components {
             /** Nueva Contrasena */
             nueva_contrasena: string;
         };
+        /** RestriccionActualizar */
+        RestriccionActualizar: {
+            /** Minimo */
+            minimo?: number | null;
+            /** Maximo */
+            maximo?: number | null;
+            /** Estricta */
+            estricta?: boolean | null;
+            /** Nota */
+            nota?: string | null;
+        };
+        /** RestriccionCrear */
+        RestriccionCrear: {
+            nutrimento: components["schemas"]["Nutrimento"];
+            /** Minimo */
+            minimo?: number | null;
+            /** Maximo */
+            maximo?: number | null;
+            /**
+             * Estricta
+             * @default false
+             */
+            estricta: boolean;
+            /** Nota */
+            nota?: string | null;
+        };
+        /** RestriccionEvaluada */
+        RestriccionEvaluada: {
+            /**
+             * Restriccion Id
+             * Format: uuid
+             */
+            restriccion_id: string;
+            nutrimento: components["schemas"]["Nutrimento"];
+            /** Minimo */
+            minimo: number | null;
+            /** Maximo */
+            maximo: number | null;
+            /** Estricta */
+            estricta: boolean;
+            /** Valor */
+            valor: number | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "cumple" | "bajo" | "alto" | "sin_dato";
+            /** Mensaje */
+            mensaje: string;
+        };
+        /** RestriccionRespuesta */
+        RestriccionRespuesta: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Paciente Id
+             * Format: uuid
+             */
+            paciente_id: string;
+            nutrimento: components["schemas"]["Nutrimento"];
+            /** Minimo */
+            minimo: number | null;
+            /** Maximo */
+            maximo: number | null;
+            /** Estricta */
+            estricta: boolean;
+            /** Nota */
+            nota: string | null;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /**
+             * Actualizado En
+             * Format: date-time
+             */
+            actualizado_en: string;
+        };
         /** ResultadoRegistrar */
         ResultadoRegistrar: {
             /**
@@ -2170,6 +3143,21 @@ export interface components {
          * @enum {string}
          */
         RolUsuario: "nutriologo" | "paciente" | "admin";
+        /** SerieLaboratorio */
+        SerieLaboratorio: {
+            /** Analito Clave */
+            analito_clave: string;
+            /** Analito Nombre */
+            analito_nombre: string;
+            /** Unidad */
+            unidad: string;
+            /** Ref Min */
+            ref_min: number | null;
+            /** Ref Max */
+            ref_max: number | null;
+            /** Puntos */
+            puntos: components["schemas"]["PuntoLaboratorio"][];
+        };
         /** SolicitudCambioCrear */
         SolicitudCambioCrear: {
             /** Nombre */
@@ -2212,7 +3200,7 @@ export interface components {
          * TipoMenu
          * @enum {string}
          */
-        TipoMenu: "diario" | "semanal";
+        TipoMenu: "diario" | "semanal" | "ciclico";
         /** TokenRespuesta */
         TokenRespuesta: {
             /** Access Token */
@@ -3424,6 +4412,79 @@ export interface operations {
             };
         };
     };
+    exportar_mi_menu_api_v1_pacientes_me_menus__asignacion_id__exportar_get: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo: csv, xlsx o pdf. */
+                formato: "csv" | "xlsx" | "pdf";
+            };
+            header?: never;
+            path: {
+                asignacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo del plan de alimentación y sus cálculos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/csv": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportar_menu_de_paciente_api_v1_pacientes__paciente_id__menus__asignacion_id__exportar_get: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo: csv, xlsx o pdf. */
+                formato: "csv" | "xlsx" | "pdf";
+            };
+            header?: never;
+            path: {
+                paciente_id: string;
+                asignacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo del plan de alimentación y sus cálculos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/csv": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_menus_de_paciente_api_v1_pacientes__paciente_id__menus_get: {
         parameters: {
             query?: {
@@ -3445,6 +4506,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AsignacionMenuRespuesta_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_comidas_guardadas_api_v1_comidas_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ComidaGuardadaRespuesta_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_comida_guardada_api_v1_comidas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComidaGuardadaCrear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComidaGuardadaRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obtener_comida_guardada_api_v1_comidas__comida_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComidaGuardadaRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_comida_guardada_api_v1_comidas__comida_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actualizar_comida_guardada_api_v1_comidas__comida_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComidaGuardadaActualizar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComidaGuardadaRespuesta"];
                 };
             };
             /** @description Validation Error */
@@ -3770,6 +4991,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PacienteRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_restricciones_api_v1_pacientes__paciente_id__restricciones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paciente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestriccionRespuesta"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_restriccion_api_v1_pacientes__paciente_id__restricciones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paciente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestriccionCrear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestriccionRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_restriccion_api_v1_pacientes__paciente_id__restricciones__restriccion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restriccion_id: string;
+                paciente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actualizar_restriccion_api_v1_pacientes__paciente_id__restricciones__restriccion_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restriccion_id: string;
+                paciente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestriccionActualizar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestriccionRespuesta"];
                 };
             };
             /** @description Validation Error */
@@ -4120,11 +5473,46 @@ export interface operations {
             };
         };
     };
+    consultar_evolucion_api_v1_pacientes__paciente_id__evolucion_get: {
+        parameters: {
+            query?: {
+                desde?: string | null;
+                hasta?: string | null;
+            };
+            header?: never;
+            path: {
+                paciente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvolucionRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_alimentos_api_v1_alimentos_get: {
         parameters: {
             query?: {
                 q?: string | null;
                 grupo?: string | null;
+                fuente?: ("usda" | "smae" | "bam") | null;
                 alcance?: string | null;
                 page?: number;
                 size?: number;
@@ -4368,6 +5756,39 @@ export interface operations {
             };
         };
     };
+    generar_menu_api_v1_menus_generar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuGenerar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuGeneradoRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     obtener_menu_api_v1_menus__menu_id__get: {
         parameters: {
             query?: never;
@@ -4450,6 +5871,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MenuRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportar_menu_api_v1_menus__menu_id__exportar_get: {
+        parameters: {
+            query: {
+                /** @description Formato del archivo: csv, xlsx o pdf. */
+                formato: "csv" | "xlsx" | "pdf";
+            };
+            header?: never;
+            path: {
+                menu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo del plan de alimentación y sus cálculos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/csv": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description Validation Error */
@@ -4632,6 +6089,41 @@ export interface operations {
             };
         };
     };
+    evaluar_menu_api_v1_menus__menu_id__evaluar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                menu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluacionSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluacionRestricciones"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     asignar_menu_api_v1_menus__menu_id__asignar_post: {
         parameters: {
             query?: never;
@@ -4654,6 +6146,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AsignacionMenuRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    descargar_plantilla_api_v1_importaciones_plantilla_get: {
+        parameters: {
+            query: {
+                /** @description Formato de la plantilla: csv o xlsx. */
+                formato: "csv" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plantilla para capturar menús completos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_importaciones_api_v1_importaciones_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ImportacionRespuesta_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_importacion_api_v1_importaciones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_crear_importacion_api_v1_importaciones_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacionRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obtener_importacion_api_v1_importaciones__importacion_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacionRespuesta"];
                 };
             };
             /** @description Validation Error */
@@ -4690,6 +6311,432 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_conversaciones_api_v1_asistente_conversaciones_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                paciente_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConversacionResumen_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_conversacion_api_v1_asistente_conversaciones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversacionCrear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obtener_conversacion_api_v1_asistente_conversaciones__conversacion_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_conversacion_api_v1_asistente_conversaciones__conversacion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enviar_mensaje_api_v1_asistente_conversaciones__conversacion_id__mensajes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MensajeCrear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvioMensajeRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_propuestas_api_v1_asistente_propuestas_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                estado?: ("pendiente" | "procesando" | "aceptada" | "rechazada") | null;
+                paciente_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PropuestaResumen_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obtener_propuesta_api_v1_asistente_propuestas__propuesta_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                propuesta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aceptar_propuesta_api_v1_asistente_propuestas__propuesta_id__aceptar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                propuesta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionPropuesta"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rechazar_propuesta_api_v1_asistente_propuestas__propuesta_id__rechazar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                propuesta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionPropuesta"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_memoria_api_v1_asistente_memoria_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                paciente_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MemoriaRespuesta_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_memoria_api_v1_asistente_memoria_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoriaCrear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoriaRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actualizar_memoria_api_v1_asistente_memoria__memoria_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoria_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoriaActualizar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoriaRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_memoria_api_v1_asistente_memoria__memoria_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoria_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

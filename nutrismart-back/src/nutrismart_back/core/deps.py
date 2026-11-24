@@ -21,9 +21,11 @@ from nutrismart_back.models.nutriologos import Nutriologo
 from nutrismart_back.models.pacientes import EstadoVinculo, Paciente
 from nutrismart_back.models.usuarios import EstadoUsuario, RolUsuario, Usuario
 from nutrismart_back.repositories.analitos import AnalitoRepository
+from nutrismart_back.repositories.asistente import AsistenteRepository
 from nutrismart_back.repositories.antropometria import AntropometriaRepository
 from nutrismart_back.repositories.bitacora import BitacoraRepository
 from nutrismart_back.repositories.consentimientos import ConsentimientoRepository
+from nutrismart_back.repositories.importaciones import ImportacionRepository
 from nutrismart_back.repositories.invitaciones import InvitacionRepository
 from nutrismart_back.repositories.laboratorios import LaboratorioRepository
 from nutrismart_back.repositories.limites_autenticacion import (
@@ -35,6 +37,7 @@ from nutrismart_back.repositories.nutriologos import (
     SolicitudCambioRepository,
 )
 from nutrismart_back.repositories.pacientes import PacienteRepository
+from nutrismart_back.repositories.restricciones import RestriccionRepository
 from nutrismart_back.repositories.usuarios import (
     RefreshTokenRepository,
     TokenRecuperacionRepository,
@@ -120,6 +123,24 @@ def get_alimento_repo(
 
 def get_menu_repo(session: AsyncSession = Depends(get_session)) -> MenuRepository:
     return MenuRepository(session)
+
+
+def get_asistente_repo(
+    database: AsyncDatabase = Depends(get_mongo_database),
+) -> AsistenteRepository:
+    return AsistenteRepository(database)
+
+
+def get_importacion_repo(
+    session: AsyncSession = Depends(get_session),
+) -> ImportacionRepository:
+    return ImportacionRepository(session)
+
+
+def get_restriccion_repo(
+    session: AsyncSession = Depends(get_session),
+) -> RestriccionRepository:
+    return RestriccionRepository(session)
 
 
 def get_limite_autenticacion_repo(

@@ -106,20 +106,30 @@ class AuthService:
         self.bitacora = BitacoraService(bitacora)
         self.email_sender = email_sender
 
-    async def _crear_tokens(self, usuario: Usuario) -> TokenRespuesta:
-        access_token = create_access_token(str(usuario.id), usuario.rol.value)
+    async def _crear_tokens(
+        self, usuario: Usuario, *, sesion_expira_en: datetime | None = None
+    ) -> TokenRespuesta:
+        fin_sesion = sesion_expira_en or expiracion_refresh()
+        access_token = create_access_token(
+            str(usuario.id),
+            usuario.rol.value,
+            sesion_expira_en=fin_sesion,
+        )
         refresh_token = generate_refresh_token()
         await self.refresh_tokens.crear(
             RefreshToken(
                 usuario_id=usuario.id,
                 token_hash=hash_token(refresh_token),
-                expira_en=expiracion_refresh(),
+                expira_en=fin_sesion,
             )
         )
         return TokenRespuesta(
             access_token=access_token,
             refresh_token=refresh_token,
-            expira_en=_ahora() + timedelta(minutes=settings.jwt_access_minutes),
+            expira_en=min(
+                _ahora() + timedelta(minutes=settings.jwt_access_minutes),
+                fin_sesion,
+            ),
         )
 
     async def login(
@@ -158,8 +168,15 @@ class AuthService:
         if usuario.estado in (EstadoUsuario.suspendido, EstadoUsuario.rechazado):
             raise Prohibido("Tu cuenta está suspendida o fue rechazada")
 
+        fin_sesion = min(
+            _aware(token.expira_en),
+            _aware(token.creado_en) + timedelta(hours=settings.jwt_session_hours),
+        )
+        if fin_sesion <= _ahora():
+            raise NoAutorizado("La sesión no es válida o expiró")
+
         await self.refresh_tokens.revocar(token)
-        respuesta = await self._crear_tokens(usuario)
+        respuesta = await self._crear_tokens(usuario, sesion_expira_en=fin_sesion)
         await self.usuarios.commit()
         return respuesta
 

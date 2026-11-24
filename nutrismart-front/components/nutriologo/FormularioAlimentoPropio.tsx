@@ -11,7 +11,11 @@ function numeroOpcional(valor: string): number | null {
   return valor.trim() === "" ? null : Number(valor);
 }
 
-export function FormularioAlimentoPropio() {
+type Props = {
+  global?: boolean;
+};
+
+export function FormularioAlimentoPropio({ global = false }: Props) {
   const router = useRouter();
   const aviso = useRef<HTMLDivElement>(null);
   const [nombre, setNombre] = useState("");
@@ -59,7 +63,11 @@ export function FormularioAlimentoPropio() {
           },
         }),
       });
-      setExito("Alimento propio creado. Ya se puede usar en tus menús.");
+      setExito(
+        global
+          ? "Alimento global creado. Ya está disponible en el catálogo."
+          : "Alimento propio creado. Ya se puede usar en tus menús.",
+      );
       setNombre("");
       setEnergia("");
       setProteina("");
@@ -105,7 +113,11 @@ export function FormularioAlimentoPropio() {
       </p>
       {error ? <div ref={aviso} tabIndex={-1}><Aviso tono="peligro" titulo="No pudimos crear el alimento">{error}</Aviso></div> : null}
       {exito ? <Aviso tono="exito" titulo="Alimento creado">{exito}</Aviso> : null}
-      <div className="formulario__acciones"><Boton type="submit" cargando={enviando}>Crear alimento propio</Boton></div>
+      <div className="formulario__acciones">
+        <Boton type="submit" cargando={enviando}>
+          {global ? "Crear alimento global" : "Crear alimento propio"}
+        </Boton>
+      </div>
     </form>
   );
 }

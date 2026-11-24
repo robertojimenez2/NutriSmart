@@ -10,14 +10,22 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
     "argon2-cffi>=25.1.0",
+    "arq>=0.26.3",
     "asyncpg>=0.32.0",
     "email-validator>=2.3.0",
     "fastapi[standard]>=0.162.0",
+    "img2table>=2.0.0",
+    "openai>=3.46.0",
+    "openpyxl>=3.1.5",
     "pandas>=3.1.0",
+    "pdf2image>=1.17.0",
+    "pdfplumber>=0.11.10",
+    "pillow>=13.0.0",
     "pydantic>=2.14.1",
     "pydantic-settings>=2.16.2",
     "pyjwt>=2.15.1",
     "pymongo>=4.19.0",
+    "reportlab>=4.4.0",
     "sqlalchemy[asyncio]>=2.1.6",
 ]
 
@@ -33,11 +41,14 @@ dev = [
     "aiosqlite>=0.22.1",
     "bandit>=1.9.4",
     "mypy>=2.4.1",
+    "pandas-stubs>=3.1.0.261029",
     "pip-audit>=2.10.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
+    "types-openpyxl>=3.1.5.20261017",
+    "types-reportlab>=5.1.0.20261104",
 ]
 
 [tool.pytest.ini_options]

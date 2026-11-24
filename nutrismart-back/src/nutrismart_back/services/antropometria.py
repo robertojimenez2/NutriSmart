@@ -67,7 +67,7 @@ class AntropometriaService:
         await self._auditar(usuario, "leer", paciente.id, None, ip=ip)
         await self.repo.commit()
         return Page(
-            items=[_a_respuesta(registro) for registro in items],
+            items=[a_respuesta(registro) for registro in items],
             total=total,
             page=page,
             size=size,
@@ -94,7 +94,7 @@ class AntropometriaService:
         await self.repo.crear(registro)
         await self._auditar(usuario, "crear", paciente.id, registro.id, ip=ip)
         await self.repo.commit()
-        return _a_respuesta(registro)
+        return a_respuesta(registro)
 
     async def actualizar(
         self,
@@ -118,7 +118,7 @@ class AntropometriaService:
             registro.grasa_pct = data.grasa_pct
         await self._auditar(usuario, "actualizar", paciente.id, registro.id, ip=ip)
         await self.repo.commit()
-        return _a_respuesta(registro)
+        return a_respuesta(registro)
 
     async def eliminar(
         self,
@@ -140,7 +140,7 @@ class AntropometriaService:
         return registro
 
 
-def _a_respuesta(registro: Antropometria) -> AntropometriaRespuesta:
+def a_respuesta(registro: Antropometria) -> AntropometriaRespuesta:
     """Respuesta con el IMC calculado en el momento (nunca almacenado)."""
     return AntropometriaRespuesta(
         id=registro.id,

@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { ErrorApi } from "@/lib/api/errores";
 import { apiServidor } from "@/lib/api/servidor";
 import type { Usuario } from "@/lib/api/tipos";
+import { decodificarToken } from "./jwt";
 import {
+  ACCESS_COOKIE,
   INICIO_POR_ROL,
   REFRESH_COOKIE,
   type Rol,
@@ -15,6 +17,16 @@ type ResultadoSesion = {
   usuario: Usuario | null;
   inactiva: boolean;
 };
+
+export async function obtenerExpiracionSesion(): Promise<number> {
+  const almacen = await cookies();
+  const token = almacen.get(ACCESS_COOKIE)?.value;
+  const claims = token ? decodificarToken(token) : null;
+  if (!claims) {
+    throw new Error("No se pudo determinar la expiración de la sesión.");
+  }
+  return (claims.sesion_exp ?? claims.exp) * 1000;
+}
 
 export const obtenerSesion = cache(async (): Promise<ResultadoSesion> => {
   try {

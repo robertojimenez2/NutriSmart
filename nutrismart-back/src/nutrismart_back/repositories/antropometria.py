@@ -34,6 +34,29 @@ class AntropometriaRepository(RepositoryBase):
         )
         return list(resultado.scalars().all())
 
+    async def listar_evolucion(
+        self,
+        paciente_id: uuid.UUID,
+        *,
+        desde=None,
+        hasta=None,
+        limite: int = 500,
+    ) -> list[Antropometria]:
+        """Registros recientes para la gráfica de evolución, del más nuevo al más viejo."""
+        consulta = select(Antropometria).where(
+            Antropometria.paciente_id == paciente_id,
+            Antropometria.eliminado_en.is_(None),
+        )
+        if desde is not None:
+            consulta = consulta.where(Antropometria.fecha >= desde)
+        if hasta is not None:
+            consulta = consulta.where(Antropometria.fecha <= hasta)
+        consulta = consulta.order_by(
+            Antropometria.fecha.desc(), Antropometria.creado_en.desc()
+        ).limit(limite)
+        resultado = await self.session.execute(consulta)
+        return list(resultado.scalars().all())
+
     async def contar(self, paciente_id: uuid.UUID) -> int:
         resultado = await self.session.execute(
             select(func.count(Antropometria.id)).where(

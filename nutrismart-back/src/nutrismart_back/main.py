@@ -9,21 +9,26 @@ from fastapi.responses import JSONResponse
 from nutrismart_back.api import (
     admin,
     alimentos,
+    asistente,
     analitos,
     antropometria,
     auth,
     calculos,
+    evolucion,
     health,
+    importaciones,
     invitaciones,
     laboratorios,
     menus,
     nutriologo,
     paciente,
+    restricciones,
 )
 from nutrismart_back.core.config import settings
 from nutrismart_back.core.exceptions import NutriSmartError
 from nutrismart_back.core.middleware import SeguridadHTTPMiddleware
 from nutrismart_back.db.mongo import db
+from nutrismart_back.scripts.configurar_asistente import configurar_colecciones_asistente
 from nutrismart_back.scripts.crear_coleccion_alimentos import configurar_coleccion
 
 logger = logging.getLogger(__name__)
@@ -33,8 +38,9 @@ logger = logging.getLogger(__name__)
 async def lifespan(_: FastAPI):
     settings.validar_inicio()
     await configurar_coleccion(db)
+    await configurar_colecciones_asistente(db)
     logger.info("Configuración de inicio validada para entorno %s", settings.app_env)
-    logger.info("Colección e índices de alimentos asegurados en MongoDB")
+    logger.info("Colecciones e índices de MongoDB asegurados")
     yield
 
 
@@ -72,5 +78,18 @@ for modulo in (health, auth, admin, invitaciones, nutriologo):
     app.include_router(modulo.router, prefix=API_PREFIX)
 
 app.include_router(menus.paciente_router, prefix=API_PREFIX)
-for modulo in (paciente, analitos, antropometria, laboratorios, alimentos, menus, calculos):
+app.include_router(menus.comidas_router, prefix=API_PREFIX)
+for modulo in (
+    paciente,
+    restricciones,
+    analitos,
+    antropometria,
+    laboratorios,
+    evolucion,
+    alimentos,
+    menus,
+    importaciones,
+    calculos,
+    asistente,
+):
     app.include_router(modulo.router, prefix=API_PREFIX)

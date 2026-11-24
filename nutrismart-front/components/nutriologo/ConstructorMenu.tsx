@@ -1,19 +1,49 @@
 "use client";
 
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent,
 } from "react";
 
-import { Aviso, Boton, Campo, CampoArea, InsigniaEstado } from "@/components/ui";
+import {
+  Aviso,
+  Boton,
+  Campo,
+  CampoArea,
+  Dialogo,
+  Icono,
+} from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { ErrorApi, mensajeDeError } from "@/lib/api/errores";
-import type { Alimento, Menu, Paciente, Pagina } from "@/lib/api/tipos";
+import type {
+  Alimento,
+  ComidaGuardada,
+  EvaluacionRestricciones,
+  Menu,
+  Paciente,
+  Pagina,
+} from "@/lib/api/tipos";
+import {
+  CRITICOS,
+  ETIQUETAS,
+  UNIDADES,
+  type ClaveNutrimento,
+} from "@/lib/nutrientes";
 import type { components } from "@/types/api";
+
+import { ExportarPlan } from "@/components/menus/ExportarPlan";
+import {
+  SelectorFuente,
+  type FuenteAlimento,
+} from "./SelectorFuente";
+import { VentanaInformacionNutricional } from "./VentanaInformacionNutricional";
 
 type Estructura = components["schemas"]["EstructuraMenu"];
 type Dia = Estructura["dias"][number];
@@ -25,18 +55,19 @@ type Preview = {
   incompletos: string[];
   advertencias: string[];
 };
-
-const ETIQUETAS: Record<string, string> = {
-  energia_kcal: "Energía (kcal)",
-  proteina_g: "Proteína (g)",
-  lipidos_g: "Lípidos (g)",
-  hidratos_carbono_g: "Carbohidratos (g)",
-  sodio_mg: "Sodio (mg)",
-  potasio_mg: "Potasio (mg)",
-  fosforo_mg: "Fósforo (mg)",
+type FilaIngrediente = {
+  platilloIndice: number;
+  ingredienteIndice: number;
+  ingrediente: Ingrediente;
 };
+type DestinoBusqueda = { dia: number; comida: number };
 
-const CRITICOS = ["potasio_mg", "fosforo_mg", "sodio_mg"];
+const ESTADOS_RESTRICCION = {
+  cumple: "Cumple",
+  bajo: "Por debajo",
+  alto: "Por encima",
+  sin_dato: "Sin dato",
+} as const;
 
 const NUTRIMENTOS_AJUSTE = [
   "energia_kcal",
@@ -52,17 +83,15 @@ function clonar(menu: Menu): Estructura {
   return structuredClone(menu.estructura);
 }
 
-function ingredientesDe(estructura: Estructura) {
-  return estructura.dias.flatMap((dia) =>
-    dia.comidas.flatMap((comida) =>
-      comida.platillos.flatMap((platillo) =>
-        platillo.ingredientes.map((ingrediente) => ({
-          alimento_id: ingrediente.alimento_id,
-          peso_g: ingrediente.peso_g,
-        })),
-      ),
-    ),
-  );
+function formatear(valor: number, decimales = 0): string {
+  return new Intl.NumberFormat("es-MX", {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  }).format(valor);
+}
+
+function decimalesDe(clave: string): number {
+  return clave.endsWith("_g") ? 1 : 0;
 }
 
 function fecha(valor: string | null): string {
@@ -70,10 +99,6 @@ function fecha(valor: string | null): string {
   return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(
     new Date(`${valor}T12:00:00`),
   );
-}
-
-function valorTotal(valor: number | null | undefined): string {
-  return valor === null || valor === undefined ? "Sin dato" : String(valor);
 }
 
 function mover<T>(lista: T[], indice: number, direccion: -1 | 1): T[] {
@@ -84,6 +109,119 @@ function mover<T>(lista: T[], indice: number, direccion: -1 | 1): T[] {
   return copia;
 }
 
+function filasDeComida(comida: Comida): FilaIngrediente[] {
+  return comida.platillos.flatMap((platillo, platilloIndice) =>
+    platillo.ingredientes.map((ingrediente, ingredienteIndice) => ({
+      platilloIndice,
+      ingredienteIndice,
+      ingrediente,
+    })),
+  );
+}
+
+function ingredientesDeDia(dia: Dia | undefined) {
+  if (!dia) return [];
+  return dia.comidas
+    .flatMap((comida) =>
+      comida.platillos.flatMap((platillo) =>
+        platillo.ingredientes.map((ingrediente) => ({
+          alimento_id: ingrediente.alimento_id,
+          peso_g: ingrediente.peso_g,
+        })),
+      ),
+    )
+    .filter((ingrediente) => ingrediente.peso_g > 0);
+}
+
+function valorBase(
+  alimento: Alimento,
+  clave: ClaveNutrimento,
+): number | null {
+  if (clave === "energia_kcal") {
+    return alimento.macronutrientes.energia_kcal ?? null;
+  }
+  if (clave === "proteina_g") {
+    return alimento.macronutrientes.proteina_g ?? null;
+  }
+  if (clave === "potasio_mg") return alimento.minerales.potasio_mg ?? null;
+  if (clave === "fosforo_mg") return alimento.minerales.fosforo_mg ?? null;
+  return alimento.minerales.sodio_mg ?? null;
+}
+
+function valorSnapshot(
+  ingrediente: Ingrediente,
+  clave: ClaveNutrimento,
+): number | null | undefined {
+  const snapshot = ingrediente.nutrimentos_snapshot as
+    | { por_100g?: Record<string, unknown> }
+    | null
+    | undefined;
+  const valor = snapshot?.por_100g?.[clave];
+  if (typeof valor === "number") return valor;
+  if (valor === null) return null;
+  return undefined;
+}
+
+function valorNutrimento(
+  ingrediente: Ingrediente,
+  clave: ClaveNutrimento,
+  alimentos: Record<string, Alimento>,
+): number | null {
+  const alimento = alimentos[ingrediente.alimento_id];
+  const por100 = alimento
+    ? valorBase(alimento, clave)
+    : valorSnapshot(ingrediente, clave);
+  if (por100 === undefined || por100 === null) return null;
+  return (por100 * ingrediente.peso_g) / 100;
+}
+
+function fuenteDe(alimento: Alimento | undefined): string | null {
+  if (!alimento) return null;
+  if (alimento.propietario_id) return "Propio";
+  const dataset = alimento.fuente.dataset ?? "";
+  if (dataset.toLowerCase().includes("usda")) return "USDA";
+  if (alimento.fuente.tipo === "bam") return "BAM";
+  if (alimento.fuente.tipo === "smae") return "SMAE";
+  return alimento.fuente.tipo || null;
+}
+
+function energiaDeComida(
+  comida: Comida,
+  alimentos: Record<string, Alimento>,
+): number | null {
+  const valores = filasDeComida(comida).map((fila) =>
+    valorNutrimento(fila.ingrediente, "energia_kcal", alimentos),
+  );
+  if (valores.length === 0 || valores.some((valor) => valor === null)) {
+    return null;
+  }
+  return valores.reduce<number>((total, valor) => total + (valor ?? 0), 0);
+}
+
+function textoFaltantes(
+  claves: ClaveNutrimento[],
+  nombres: string[],
+): string {
+  const nutrientes = claves
+    .map((clave) => ETIQUETAS[clave]?.toLowerCase() ?? clave)
+    .join(", ");
+  if (nombres.length === 0) {
+    return `Total incompleto. Hay alimentos sin dato de ${nutrientes}, por eso no se suma como cero.`;
+  }
+  const cantidad = nombres.length;
+  const encabezado =
+    cantidad === 1
+      ? "Total incompleto, falta 1 alimento."
+      : `Total incompleto, faltan ${cantidad} alimentos.`;
+  const lista =
+    nombres.length <= 2
+      ? nombres.join(" y ")
+      : `${nombres.slice(0, 2).join(", ")} y ${nombres.length - 2} más`;
+  return `${encabezado} ${lista} ${
+    cantidad === 1 ? "no tiene" : "no tienen"
+  } dato de ${nutrientes}, por eso no se suma como cero.`;
+}
+
 export function ConstructorMenu({
   menuInicial,
   pacientes,
@@ -91,13 +229,18 @@ export function ConstructorMenu({
   menuInicial: Menu;
   pacientes: Paciente[];
 }) {
+  const baseId = useId();
   const [menu, setMenu] = useState(menuInicial);
   const [estructura, setEstructura] = useState<Estructura>(() =>
     clonar(menuInicial),
   );
   const [nombre, setNombre] = useState(menuInicial.nombre);
   const [descripcion, setDescripcion] = useState(menuInicial.descripcion ?? "");
+  const [diaActivo, setDiaActivo] = useState(
+    menuInicial.estructura.dias[0]?.dia ?? 1,
+  );
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [previewClave, setPreviewClave] = useState<string | null>(null);
   const [estadoPreview, setEstadoPreview] = useState<
     "inactivo" | "calculando" | "listo" | "error"
   >("inactivo");
@@ -106,14 +249,16 @@ export function ConstructorMenu({
   const [conflicto, setConflicto] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [alimentos, setAlimentos] = useState<Record<string, Alimento>>({});
   const [busqueda, setBusqueda] = useState("");
+  const [fuenteBusqueda, setFuenteBusqueda] = useState<FuenteAlimento | null>(
+    null,
+  );
   const [resultados, setResultados] = useState<Alimento[]>([]);
   const [buscando, setBuscando] = useState(false);
-  const [destino, setDestino] = useState<{
-    dia: number;
-    comida: number;
-    platillo: number;
-  } | null>(null);
+  const [sinResultados, setSinResultados] = useState(false);
+  const [indiceResultado, setIndiceResultado] = useState(0);
+  const [destino, setDestino] = useState<DestinoBusqueda | null>(null);
   const [ajuste, setAjuste] = useState<{
     nutrimento: string;
     valor: string;
@@ -125,72 +270,250 @@ export function ConstructorMenu({
     new Date().toISOString().slice(0, 10),
   );
   const [asignando, setAsignando] = useState(false);
-  const aviso = useRef<HTMLDivElement>(null);
-
-  const ingredientes = useMemo(() => ingredientesDe(estructura), [estructura]);
-  const claveIngredientes = useMemo(
-    () => JSON.stringify(ingredientes),
-    [ingredientes],
+  const [dialogoDatos, setDialogoDatos] = useState(false);
+  const [dialogoNutrientes, setDialogoNutrientes] = useState(false);
+  const [dialogoAjuste, setDialogoAjuste] = useState(false);
+  const [dialogoAsignar, setDialogoAsignar] = useState(false);
+  const [evaluacion, setEvaluacion] =
+    useState<EvaluacionRestricciones | null>(null);
+  const [evaluandoRestricciones, setEvaluandoRestricciones] = useState(false);
+  const [errorRestricciones, setErrorRestricciones] = useState<string | null>(
+    null,
   );
+  const [dialogoComidaGuardada, setDialogoComidaGuardada] = useState(false);
+  const [comidasGuardadas, setComidasGuardadas] = useState<ComidaGuardada[]>([]);
+  const [cargandoComidas, setCargandoComidas] = useState(false);
+  const [busquedaComida, setBusquedaComida] = useState("");
+  const [guardandoComida, setGuardandoComida] = useState(false);
+  const [borradorNombre, setBorradorNombre] = useState(menuInicial.nombre);
+  const [borradorDescripcion, setBorradorDescripcion] = useState(
+    menuInicial.descripcion ?? "",
+  );
+  const [fechaReferencia, setFechaReferencia] = useState(
+    menuInicial.fecha_inicio ?? "",
+  );
+  const [borradorFechaInicio, setBorradorFechaInicio] = useState(
+    menuInicial.fecha_inicio ?? "",
+  );
+  const aviso = useRef<HTMLDivElement>(null);
+  const solicitados = useRef<Set<string>>(new Set());
+
   const vigente =
     menu.estado === "calculado" && menu.calculado_version === menu.version;
   const editable = menu.estado !== "archivado";
   const dirty =
     nombre !== menu.nombre ||
     (descripcion || null) !== menu.descripcion ||
+    (menu.tipo === "ciclico" &&
+      (fechaReferencia || null) !== menu.fecha_inicio) ||
     JSON.stringify(estructura) !== JSON.stringify(menu.estructura);
-  const previewVisible = ingredientes.length > 0 ? preview : null;
+  const maxDias = menu.tipo === "ciclico" ? 28 : 7;
+  const dia =
+    estructura.dias.find((item) => item.dia === diaActivo) ??
+    estructura.dias[0];
+  const ingredientesPreview = useMemo(
+    () => ingredientesDeDia(dia),
+    [dia],
+  );
+  const clavePreview = useMemo(
+    () => JSON.stringify(ingredientesPreview),
+    [ingredientesPreview],
+  );
+  const previewPendiente =
+    ingredientesPreview.length > 0 && previewClave !== clavePreview;
+  const previewVisible =
+    ingredientesPreview.length > 0 && !previewPendiente ? preview : null;
   const estructuraValida = estructura.dias.every(
-    (dia) =>
-      dia.comidas.length > 0 &&
-      dia.comidas.every(
+    (item) =>
+      item.comidas.length > 0 &&
+      item.comidas.every(
         (comida) =>
           comida.platillos.length > 0 &&
-          comida.platillos.every((platillo) => platillo.ingredientes.length > 0),
+          comida.platillos.every(
+            (platillo) =>
+              platillo.ingredientes.length > 0 &&
+              platillo.ingredientes.every(
+                (ingrediente) => ingrediente.peso_g > 0,
+              ),
+          ),
       ),
   );
 
+  const idsIngredientes = useMemo(
+    () => [
+      ...new Set(
+        estructura.dias.flatMap((item) =>
+          item.comidas.flatMap((comida) =>
+            comida.platillos.flatMap((platillo) =>
+              platillo.ingredientes.map(
+                (ingrediente) => ingrediente.alimento_id,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+    [estructura],
+  );
+  const claveIds = idsIngredientes.join(",");
+  const fuentesUsadas = useMemo(() => {
+    const nombres = new Set<string>();
+    for (const id of idsIngredientes) {
+      const fuente = fuenteDe(alimentos[id]);
+      if (fuente) nombres.add(fuente);
+    }
+    return [...nombres].sort();
+  }, [alimentos, idsIngredientes]);
+
   useEffect(() => {
-    if (ingredientes.length === 0) return;
+    const faltantes = idsIngredientes.filter(
+      (id) => !solicitados.current.has(id),
+    );
+    if (faltantes.length === 0) return;
+    let cancelado = false;
+    for (const id of faltantes) solicitados.current.add(id);
+    void Promise.all(
+      faltantes.map(async (id) => {
+        try {
+          const alimento = await apiCliente<Alimento>(
+            `/api/v1/alimentos/${id}` as never,
+          );
+          return [id, alimento] as const;
+        } catch {
+          return null;
+        }
+      }),
+    ).then((pares) => {
+      if (cancelado) return;
+      setAlimentos((actual) => {
+        const copia = { ...actual };
+        for (const par of pares) {
+          if (par) copia[par[0]] = par[1];
+        }
+        return copia;
+      });
+    });
+    return () => {
+      cancelado = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveIds]);
+
+  useEffect(() => {
+    if (ingredientesPreview.length === 0) return;
     const controlador = new AbortController();
     const temporizador = window.setTimeout(async () => {
       setEstadoPreview("calculando");
       try {
         const datos = await apiCliente<Preview>("/api/v1/calculos/preview", {
           method: "POST",
-          body: JSON.stringify({ ingredientes }),
+          body: JSON.stringify({ ingredientes: ingredientesPreview }),
           signal: controlador.signal,
         });
         if (controlador.signal.aborted) return;
         setPreview(datos);
+        setPreviewClave(clavePreview);
         setEstadoPreview("listo");
-      } catch (fallo) {
+      } catch {
         if (controlador.signal.aborted) return;
+        setPreview(null);
+        setPreviewClave(clavePreview);
         setEstadoPreview("error");
-        setError(mensajeDeError(fallo));
       }
     }, 350);
     return () => {
       window.clearTimeout(temporizador);
       controlador.abort();
     };
-    // La clave resume ingredientes y pesos; evita recalcular por cambios de nombre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [claveIngredientes]);
+  }, [clavePreview]);
+
+  useEffect(() => {
+    if (!destino) return;
+    const texto = busqueda.trim();
+    if (texto.length < 2) return;
+    const controlador = new AbortController();
+    const temporizador = window.setTimeout(async () => {
+      setBuscando(true);
+      setError(null);
+      try {
+        const consulta = new URLSearchParams({ q: texto, size: "8" });
+        if (fuenteBusqueda) consulta.set("fuente", fuenteBusqueda);
+        const datos = await apiCliente<Pagina<Alimento>>(
+          `/api/v1/alimentos?${consulta}` as never,
+          { signal: controlador.signal },
+        );
+        if (controlador.signal.aborted) return;
+        setResultados(datos.items);
+        setIndiceResultado(0);
+        setSinResultados(datos.items.length === 0);
+      } catch (fallo) {
+        if (controlador.signal.aborted) return;
+        setResultados([]);
+        setSinResultados(false);
+        setError(mensajeDeError(fallo));
+      } finally {
+        if (!controlador.signal.aborted) setBuscando(false);
+      }
+    }, 300);
+    return () => {
+      window.clearTimeout(temporizador);
+      controlador.abort();
+    };
+  }, [busqueda, destino, fuenteBusqueda]);
+
+  const faltantesCriticos = useMemo(() => {
+    if (!previewVisible) return [];
+    return CRITICOS.filter((clave) =>
+      previewVisible.incompletos.includes(clave),
+    ).map((clave) => {
+      const nombres = [
+        ...new Set(
+          (dia?.comidas ?? [])
+            .flatMap((comida) =>
+              comida.platillos.flatMap((platillo) =>
+                platillo.ingredientes.filter(
+                  (ingrediente) =>
+                    valorNutrimento(ingrediente, clave, alimentos) === null,
+                ),
+              ),
+            )
+            .map((ingrediente) => ingrediente.nombre),
+        ),
+      ];
+      return { clave, nombres };
+    });
+  }, [alimentos, dia, previewVisible]);
 
   const guardar = useCallback(
-    async (version: number) => {
+    async (
+      version: number,
+      cambios?: {
+        nombre?: string;
+        descripcion?: string | null;
+        fecha_inicio?: string | null;
+      },
+    ): Promise<boolean> => {
       if (!estructuraValida) {
         setError(
-          "Cada día necesita al menos una comida, cada comida un platillo y cada platillo un ingrediente.",
+          "Cada comida necesita un platillo con al menos un ingrediente y un peso mayor que cero.",
         );
         aviso.current?.focus();
-        return;
+        return false;
       }
       setGuardando(true);
       setError(null);
       setMensaje(null);
       setConflicto(false);
+      const nombreFinal = cambios?.nombre ?? nombre;
+      const descripcionFinal =
+        cambios?.descripcion === undefined
+          ? descripcion || null
+          : cambios.descripcion;
+      const fechaFinal =
+        cambios?.fecha_inicio === undefined
+          ? fechaReferencia || null
+          : cambios.fecha_inicio;
       try {
         const actualizado = await apiCliente<Menu>(
           `/api/v1/menus/${menu.id}` as never,
@@ -198,35 +521,51 @@ export function ConstructorMenu({
             method: "PATCH",
             body: JSON.stringify({
               version,
-              nombre,
-              descripcion: descripcion || null,
+              nombre: nombreFinal,
+              descripcion: descripcionFinal,
               estructura,
+              ...(menu.tipo === "ciclico"
+                ? { fecha_inicio: fechaFinal }
+                : {}),
             }),
           },
         );
         setMenu(actualizado);
         setEstructura(clonar(actualizado));
-        setMensaje(
-          "Borrador guardado. Vuelve a calcular para asignarlo.",
-        );
+        setNombre(actualizado.nombre);
+        setDescripcion(actualizado.descripcion ?? "");
+        setFechaReferencia(actualizado.fecha_inicio ?? "");
+        setMensaje("Borrador guardado. Vuelve a calcular para asignarlo.");
+        return true;
       } catch (fallo) {
         if (fallo instanceof ErrorApi && fallo.estado === 409) {
           setConflicto(true);
         }
         setError(mensajeDeError(fallo));
         aviso.current?.focus();
+        return false;
       } finally {
         setGuardando(false);
       }
     },
-    [descripcion, estructura, estructuraValida, menu.id, nombre],
+    [
+      descripcion,
+      estructura,
+      estructuraValida,
+      fechaReferencia,
+      menu.id,
+      menu.tipo,
+      nombre,
+    ],
   );
 
   async function reintentarConVersionReciente(): Promise<void> {
     setGuardando(true);
     setError(null);
     try {
-      const reciente = await apiCliente<Menu>(`/api/v1/menus/${menu.id}` as never);
+      const reciente = await apiCliente<Menu>(
+        `/api/v1/menus/${menu.id}` as never,
+      );
       setMenu(reciente);
       setConflicto(false);
       await guardar(reciente.version);
@@ -260,209 +599,290 @@ export function ConstructorMenu({
     }
   }
 
-  async function buscar(): Promise<void> {
-    if (!busqueda.trim() || buscando) return;
-    setBuscando(true);
+  function abrirBuscador(diaNumero: number, indiceComida: number): void {
+    setDestino({ dia: diaNumero, comida: indiceComida });
+    setBusqueda("");
+    setResultados([]);
+    setSinResultados(false);
+    setBuscando(false);
+    setIndiceResultado(0);
     setError(null);
-    try {
-      const datos = await apiCliente<Pagina<Alimento>>(
-        `/api/v1/alimentos?q=${encodeURIComponent(busqueda)}&size=8` as never,
-      );
-      setResultados(datos.items);
-      if (datos.items.length === 0) {
-        setError("No encontramos alimentos con ese nombre.");
-      }
-    } catch (fallo) {
-      setError(mensajeDeError(fallo));
-    } finally {
-      setBuscando(false);
-    }
   }
 
-  function abrirBuscador(dia: number, comida: number, platillo: number): void {
-    setDestino({ dia, comida, platillo });
-    setResultados([]);
+  function cerrarBuscador(): void {
+    setDestino(null);
     setBusqueda("");
-    setError(null);
+    setResultados([]);
+    setSinResultados(false);
+    setBuscando(false);
   }
 
   function agregarIngrediente(alimento: Alimento): void {
     if (!destino) return;
-    const nuevo: Ingrediente = {
-      alimento_id: alimento.id,
-      nombre: alimento.nombre,
-      peso_g: 100,
-    };
     setEstructura((actual) => {
       const copia = structuredClone(actual);
-      const dia = copia.dias.find((item) => item.dia === destino.dia);
-      const comida = dia?.comidas[destino.comida];
-      const platillo = comida?.platillos[destino.platillo];
-      if (!platillo) return actual;
-      platillo.ingredientes.push(nuevo);
+      const diaActual = copia.dias.find((item) => item.dia === destino.dia);
+      const comida = diaActual?.comidas[destino.comida];
+      if (!comida) return actual;
+      let platillo = comida.platillos[0];
+      if (!platillo) {
+        platillo = {
+          id: crypto.randomUUID(),
+          nombre: "Platillo 1",
+          ingredientes: [],
+        };
+        comida.platillos.push(platillo);
+      }
+      platillo.ingredientes.push({
+        alimento_id: alimento.id,
+        nombre: alimento.nombre,
+        peso_g: 100,
+      });
       return copia;
     });
-    setDestino(null);
-    setResultados([]);
+    solicitados.current.add(alimento.id);
+    setAlimentos((actual) => ({ ...actual, [alimento.id]: alimento }));
     setBusqueda("");
+    setResultados([]);
+    setSinResultados(false);
+    setBuscando(false);
+    setIndiceResultado(0);
   }
 
   function cambiarPeso(
-    dia: number,
-    comida: number,
-    platillo: number,
-    indice: number,
+    diaNumero: number,
+    indiceComida: number,
+    indicePlatillo: number,
+    indiceIngrediente: number,
     peso: number,
   ): void {
     setEstructura((actual) => {
       const copia = structuredClone(actual);
       const objetivo = copia.dias
-        .find((item) => item.dia === dia)
-        ?.comidas[comida]?.platillos[platillo]?.ingredientes[indice];
+        .find((item) => item.dia === diaNumero)
+        ?.comidas[indiceComida]?.platillos[indicePlatillo]
+        ?.ingredientes[indiceIngrediente];
       if (objetivo) objetivo.peso_g = peso;
       return copia;
     });
   }
 
   function quitarIngrediente(
-    dia: number,
-    comida: number,
-    platillo: number,
-    indice: number,
+    diaNumero: number,
+    indiceComida: number,
+    indicePlatillo: number,
+    indiceIngrediente: number,
   ): void {
     setEstructura((actual) => {
       const copia = structuredClone(actual);
-      const objetivo = copia.dias
-        .find((item) => item.dia === dia)
-        ?.comidas[comida]?.platillos[platillo]?.ingredientes;
-      if (objetivo) objetivo.splice(indice, 1);
+      const comida = copia.dias.find((item) => item.dia === diaNumero)
+        ?.comidas[indiceComida];
+      const platillo = comida?.platillos[indicePlatillo];
+      if (!platillo) return actual;
+      platillo.ingredientes.splice(indiceIngrediente, 1);
+      if (platillo.ingredientes.length === 0) {
+        comida?.platillos.splice(indicePlatillo, 1);
+      }
       return copia;
     });
   }
 
   function moverIngrediente(
-    dia: number,
-    comida: number,
-    platillo: number,
-    indice: number,
+    diaNumero: number,
+    indiceComida: number,
+    indicePlatillo: number,
+    indiceIngrediente: number,
     direccion: -1 | 1,
   ): void {
     setEstructura((actual) => {
       const copia = structuredClone(actual);
-      const objetivo = copia.dias
-        .find((item) => item.dia === dia)
-        ?.comidas[comida]?.platillos[platillo]?.ingredientes;
-      if (objetivo) {
-        const movidos = mover(objetivo, indice, direccion);
-        objetivo.splice(0, objetivo.length, ...movidos);
+      const platillo = copia.dias.find((item) => item.dia === diaNumero)
+        ?.comidas[indiceComida]?.platillos[indicePlatillo];
+      if (platillo) {
+        platillo.ingredientes = mover(
+          platillo.ingredientes,
+          indiceIngrediente,
+          direccion,
+        );
       }
       return copia;
     });
   }
 
   function agregarComida(diaNumero: number): void {
+    const indiceNuevo =
+      estructura.dias.find((item) => item.dia === diaNumero)?.comidas.length ??
+      0;
     setEstructura((actual) => {
       const copia = structuredClone(actual);
-      const dia = copia.dias.find((item) => item.dia === diaNumero);
-      if (!dia) return actual;
-      dia.comidas.push({
+      const diaActual = copia.dias.find((item) => item.dia === diaNumero);
+      if (!diaActual) return actual;
+      diaActual.comidas.push({
         id: crypto.randomUUID(),
         nombre: "Comida nueva",
         platillos: [
-          { id: crypto.randomUUID(), nombre: "Platillo nuevo", ingredientes: [] },
+          {
+            id: crypto.randomUUID(),
+            nombre: "Platillo 1",
+            ingredientes: [],
+          },
         ],
       });
       return copia;
     });
+    setDiaActivo(diaNumero);
+    abrirBuscador(diaNumero, indiceNuevo);
   }
 
   function quitarComida(diaNumero: number, indice: number): void {
     setEstructura((actual) => {
       const copia = structuredClone(actual);
-      const dia = copia.dias.find((item) => item.dia === diaNumero);
-      if (!dia || dia.comidas.length <= 1) return actual;
-      dia.comidas.splice(indice, 1);
+      const diaActual = copia.dias.find((item) => item.dia === diaNumero);
+      if (!diaActual || diaActual.comidas.length <= 1) return actual;
+      diaActual.comidas.splice(indice, 1);
       return copia;
     });
+    cerrarBuscador();
   }
 
-  function moverComida(diaNumero: number, indice: number, direccion: -1 | 1): void {
+  function moverComida(
+    diaNumero: number,
+    indice: number,
+    direccion: -1 | 1,
+  ): void {
     setEstructura((actual) => {
       const copia = structuredClone(actual);
-      const dia = copia.dias.find((item) => item.dia === diaNumero);
-      if (dia) dia.comidas = mover(dia.comidas, indice, direccion);
-      return copia;
-    });
-  }
-
-  function agregarPlatillo(diaNumero: number, indiceComida: number): void {
-    setEstructura((actual) => {
-      const copia = structuredClone(actual);
-      const comida = copia.dias
-        .find((item) => item.dia === diaNumero)
-        ?.comidas[indiceComida];
-      if (comida) {
-        comida.platillos.push({
-          id: crypto.randomUUID(),
-          nombre: "Platillo nuevo",
-          ingredientes: [],
-        });
+      const diaActual = copia.dias.find((item) => item.dia === diaNumero);
+      if (diaActual) {
+        diaActual.comidas = mover(diaActual.comidas, indice, direccion);
       }
       return copia;
-    });
-  }
-
-  function agregarDia(): void {
-    if (menu.tipo === "diario") return;
-    setEstructura((actual) => {
-      if (actual.dias.length >= 7) return actual;
-      const numero = actual.dias.length + 1;
-      return {
-        dias: [
-          ...actual.dias,
-          {
-            dia: numero,
-            comidas: [
-              {
-                id: crypto.randomUUID(),
-                nombre: "Comida nueva",
-                platillos: [
-                  {
-                    id: crypto.randomUUID(),
-                    nombre: "Platillo nuevo",
-                    ingredientes: [],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      };
-    });
-  }
-
-  function quitarDia(diaNumero: number): void {
-    if (menu.tipo === "diario") return;
-    setEstructura((actual) => {
-      if (actual.dias.length <= 1) return actual;
-      return { dias: actual.dias.filter((dia) => dia.dia !== diaNumero) };
     });
   }
 
   function cambiarComidaNombre(
     diaNumero: number,
     indice: number,
-    nuevo: string,
+    nuevoNombre: string,
   ): void {
     setEstructura((actual) => {
       const copia = structuredClone(actual);
-      const comida = copia.dias.find((dia) => dia.dia === diaNumero)?.comidas[indice];
-      if (comida) comida.nombre = nuevo;
+      const comida = copia.dias.find((item) => item.dia === diaNumero)
+        ?.comidas[indice];
+      if (comida) comida.nombre = nuevoNombre;
       return copia;
     });
   }
 
-  async function guardarAjuste(evento: FormEvent<HTMLFormElement>): Promise<void> {
+  function agregarDia(): void {
+    if (menu.tipo === "diario") return;
+    const siguiente = Math.max(...estructura.dias.map((item) => item.dia)) + 1;
+    if (siguiente > maxDias) return;
+    setEstructura((actual) => ({
+      dias: [
+        ...actual.dias,
+        {
+          dia: siguiente,
+          comidas: [
+            {
+              id: crypto.randomUUID(),
+              nombre: "Comida nueva",
+              platillos: [
+                {
+                  id: crypto.randomUUID(),
+                  nombre: "Platillo 1",
+                  ingredientes: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }));
+    setDiaActivo(siguiente);
+    abrirBuscador(siguiente, 0);
+  }
+
+  async function abrirComidasGuardadas(): Promise<void> {
+    setDialogoComidaGuardada(true);
+    setBusquedaComida("");
+    setCargandoComidas(true);
+    setError(null);
+    try {
+      const datos = await apiCliente<Pagina<ComidaGuardada>>(
+        "/api/v1/comidas?size=100" as never,
+      );
+      setComidasGuardadas(datos.items);
+    } catch (fallo) {
+      setError(mensajeDeError(fallo));
+      aviso.current?.focus();
+    } finally {
+      setCargandoComidas(false);
+    }
+  }
+
+  function agregarComidaGuardada(comida: ComidaGuardada): void {
+    setEstructura((actual) => {
+      const copia = structuredClone(actual);
+      const diaActual = copia.dias.find((item) => item.dia === diaActivo);
+      if (!diaActual) return actual;
+      diaActual.comidas.push({
+        id: crypto.randomUUID(),
+        nombre: comida.nombre,
+        platillos: comida.platillos.map((platillo) => ({
+          ...platillo,
+          id: crypto.randomUUID(),
+          ingredientes: platillo.ingredientes.map((ingrediente) => ({
+            ...ingrediente,
+            nutrimentos_snapshot: null,
+          })),
+        })),
+      });
+      return copia;
+    });
+    setDialogoComidaGuardada(false);
+    setMensaje(`"${comida.nombre}" se agregó al día ${diaActivo}.`);
+  }
+
+  async function guardarComidaEnBiblioteca(
+    diaNumero: number,
+    indice: number,
+  ): Promise<void> {
+    const comida = estructura.dias
+      .find((item) => item.dia === diaNumero)
+      ?.comidas[indice];
+    if (!comida) return;
+    if (comida.platillos.some((platillo) => platillo.ingredientes.length === 0)) {
+      setError("Agrega al menos un alimento a la comida antes de guardarla.");
+      aviso.current?.focus();
+      return;
+    }
+    setGuardandoComida(true);
+    setError(null);
+    setMensaje(null);
+    try {
+      const guardada = await apiCliente<ComidaGuardada>(
+        "/api/v1/comidas" as never,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            nombre: comida.nombre,
+            platillos: comida.platillos,
+          }),
+        },
+      );
+      setMensaje(`"${guardada.nombre}" se guardó en tus comidas.`);
+    } catch (fallo) {
+      setError(mensajeDeError(fallo));
+      aviso.current?.focus();
+    } finally {
+      setGuardandoComida(false);
+    }
+  }
+
+  async function guardarAjuste(
+    evento: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
     evento.preventDefault();
     if (!ajuste || ajustando) return;
     setAjustando(true);
@@ -482,6 +902,7 @@ export function ConstructorMenu({
       );
       setMenu(actualizado);
       setAjuste(null);
+      setDialogoAjuste(false);
       setMensaje("Ajuste manual registrado con su motivo.");
     } catch (fallo) {
       setError(mensajeDeError(fallo));
@@ -490,6 +911,30 @@ export function ConstructorMenu({
       setAjustando(false);
     }
   }
+
+  useEffect(() => {
+    if (!dialogoAsignar || !vigente || !pacienteId) return;
+    let cancelado = false;
+    void apiCliente<EvaluacionRestricciones>(
+      `/api/v1/menus/${menu.id}/evaluar` as never,
+      {
+        method: "POST",
+        body: JSON.stringify({ paciente_id: pacienteId }),
+      },
+    )
+      .then((resultado) => {
+        if (!cancelado) setEvaluacion(resultado);
+      })
+      .catch((fallo) => {
+        if (!cancelado) setErrorRestricciones(mensajeDeError(fallo));
+      })
+      .finally(() => {
+        if (!cancelado) setEvaluandoRestricciones(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [dialogoAsignar, menu.id, menu.version, pacienteId, vigente]);
 
   async function asignar(): Promise<void> {
     if (!pacienteId || asignando) return;
@@ -504,6 +949,7 @@ export function ConstructorMenu({
         }),
       });
       setMensaje("Menú asignado. El paciente recibió una copia fija.");
+      cerrarDialogoAsignar();
     } catch (fallo) {
       setError(mensajeDeError(fallo));
       aviso.current?.focus();
@@ -512,42 +958,237 @@ export function ConstructorMenu({
     }
   }
 
+  function abrirDialogoAsignar(): void {
+    setEvaluacion(null);
+    setErrorRestricciones(null);
+    setEvaluandoRestricciones(true);
+    setDialogoAsignar(true);
+  }
+
+  function cerrarDialogoAsignar(): void {
+    setDialogoAsignar(false);
+    setEvaluacion(null);
+    setErrorRestricciones(null);
+    setEvaluandoRestricciones(false);
+  }
+
+  function cambiarPaciente(nuevo: string): void {
+    setPacienteId(nuevo);
+    setEvaluacion(null);
+    setErrorRestricciones(null);
+    setEvaluandoRestricciones(true);
+  }
+
+  function abrirDialogoDatos(): void {
+    setBorradorNombre(nombre);
+    setBorradorDescripcion(descripcion);
+    setBorradorFechaInicio(fechaReferencia);
+    setDialogoDatos(true);
+  }
+
+  async function guardarDatos(): Promise<void> {
+    const guardado = await guardar(menu.version, {
+      nombre: borradorNombre,
+      descripcion: borradorDescripcion || null,
+      ...(menu.tipo === "ciclico"
+        ? { fecha_inicio: borradorFechaInicio || null }
+        : {}),
+    });
+    if (guardado) setDialogoDatos(false);
+  }
+
+  function abrirAjuste(): void {
+    setAjuste({
+      nutrimento: "energia_kcal",
+      valor: String(
+        previewVisible?.totales.energia_kcal ??
+          menu.totales_efectivos?.energia_kcal ??
+          "",
+      ),
+      motivo: "",
+    });
+    setDialogoAjuste(true);
+  }
+
+  function navegarResultados(evento: KeyboardEvent<HTMLInputElement>): void {
+    if (evento.key === "ArrowDown") {
+      evento.preventDefault();
+      setIndiceResultado((actual) =>
+        resultados.length === 0 ? 0 : (actual + 1) % resultados.length,
+      );
+      return;
+    }
+    if (evento.key === "ArrowUp") {
+      evento.preventDefault();
+      setIndiceResultado((actual) =>
+        resultados.length === 0
+          ? 0
+          : (actual - 1 + resultados.length) % resultados.length,
+      );
+      return;
+    }
+    if (evento.key === "Escape") {
+      evento.preventDefault();
+      cerrarBuscador();
+      return;
+    }
+    if (evento.key === "Enter") {
+      evento.preventDefault();
+      const elegido = resultados[indiceResultado];
+      if (elegido) agregarIngrediente(elegido);
+    }
+  }
+
+  const listadoId = `${baseId}-resultados`;
+  const opcionActiva =
+    resultados.length > 0
+      ? `${baseId}-opcion-${resultados[indiceResultado]?.id}`
+      : undefined;
+  const desactualizado = dirty || !vigente;
+  const estadoPreviewVisible =
+    ingredientesPreview.length === 0
+      ? "inactivo"
+      : previewPendiente
+        ? "calculando"
+        : estadoPreview;
+  const textoEstadoPreview =
+    estadoPreviewVisible === "calculando"
+      ? "Calculando…"
+      : estadoPreviewVisible === "listo"
+        ? "Cálculo actualizado"
+        : estadoPreviewVisible === "error"
+          ? "Sin cálculo"
+          : "Sin ingredientes";
+  const energiaTotal = previewVisible?.totales.energia_kcal;
+  const clavesFaltantes = faltantesCriticos.map((item) => item.clave);
+  const nombresFaltantes = [
+    ...new Set(faltantesCriticos.flatMap((item) => item.nombres)),
+  ];
+  const terminoComida = busquedaComida.trim().toLocaleLowerCase("es");
+  const comidasFiltradas = comidasGuardadas.filter((comida) =>
+    comida.nombre.toLocaleLowerCase("es").includes(terminoComida),
+  );
+
+  function valorCritico(clave: ClaveNutrimento) {
+    const valor = previewVisible?.totales[clave];
+    if (valor === null || valor === undefined) return null;
+    return valor;
+  }
+
+  function renderCritico(clave: ClaveNutrimento) {
+    const valor = valorCritico(clave);
+    const incompleto = previewVisible?.incompletos.includes(clave) ?? false;
+    return (
+      <div className="menu-etiqueta__fila" key={clave}>
+        <span>{ETIQUETAS[clave]}</span>
+        <span
+          className={`menu-etiqueta__valor${
+            incompleto ? " menu-etiqueta__valor--incompleto" : ""
+          }`}
+        >
+          {valor === null ? (
+            "Sin dato"
+          ) : (
+            <>
+              {formatear(valor, decimalesDe(clave))} {UNIDADES[clave]}
+              {incompleto ? " o más" : ""}
+            </>
+          )}
+        </span>
+      </div>
+    );
+  }
+
   return (
-    <div className="constructor">
-      <header className="pagina__cabecera">
-        <div>
-          <p className="t-micro">Constructor de menú</p>
-          <h1 className="t-h1">{menu.nombre}</h1>
-          <p className="t-pequeno">
-            Versión {menu.version} ·{" "}
-            {vigente ? "Cálculo vigente" : "Cálculo desactualizado"}
-          </p>
+    <div className="menu-constructor">
+      <header className="menu-constructor__cabecera">
+        <div className="menu-constructor__identidad">
+          <nav className="menu-constructor__migas" aria-label="Ruta">
+            <Link href="/nutriologo/menus">Menús</Link>
+            <span aria-hidden="true">/</span>
+            <span>{menu.nombre}</span>
+          </nav>
+          <div className="menu-constructor__titulo-fila">
+            <h1 className="t-h1">{nombre}</h1>
+            <span className="menu-chip">
+              {menu.estado === "borrador"
+                ? "Borrador"
+                : menu.estado === "calculado"
+                  ? "Calculado"
+                  : "Archivado"}{" "}
+              · versión {menu.version}
+            </span>
+            {menu.tipo === "ciclico" ? (
+              <span className="menu-chip">
+                Ciclo de {estructura.dias.length} días
+              </span>
+            ) : null}
+            {desactualizado ? (
+              <span className="menu-chip menu-chip--advertencia">
+                <Icono nombre="advertencia" tamano={15} />
+                Cálculo desactualizado
+              </span>
+            ) : (
+              <span className="menu-chip menu-chip--exito">
+                <Icono nombre="exito" tamano={15} />
+                Cálculo vigente
+              </span>
+            )}
+            <button
+              type="button"
+              className="menu-enlace"
+              onClick={abrirDialogoDatos}
+            >
+              Editar datos
+            </button>
+          </div>
         </div>
-        <InsigniaEstado estado={menu.estado} />
+        <div className="menu-constructor__acciones">
+          <ExportarPlan
+            urlBase={`/api/gateway/api/v1/menus/${menu.id}/exportar`}
+            nombre={menu.nombre}
+          />
+          <Boton
+            variante="secundario"
+            cargando={guardando}
+            disabled={!editable}
+            onClick={() => void guardar(menu.version)}
+          >
+            Guardar cambios
+          </Boton>
+          <Boton
+            cargando={calculando}
+            disabled={!editable || !estructuraValida || dirty}
+            onClick={() => void calcular()}
+          >
+            Calcular menú
+          </Boton>
+          <Boton
+            variante="secundario"
+            disabled={!vigente || pacientes.length === 0}
+            onClick={abrirDialogoAsignar}
+          >
+            Asignar menú
+          </Boton>
+        </div>
       </header>
 
-      <div className="formulario__acciones">
-        <Boton
-          variante="secundario"
-          cargando={guardando}
-          disabled={!editable}
-          onClick={() => void guardar(menu.version)}
-        >
-          Guardar borrador
-        </Boton>
-        <Boton
-          cargando={calculando}
-          disabled={!editable || !estructuraValida || dirty}
-          onClick={() => void calcular()}
-        >
-          Calcular menú
-        </Boton>
-      </div>
+      {dirty ? (
+        <p className="menu-constructor__nota">
+          Cambiaste ingredientes después del último cálculo. Recalcula para
+          poder asignar.
+        </p>
+      ) : !vigente ? (
+        <p className="menu-constructor__nota">
+          Este menú aún no tiene un cálculo vigente. Guárdalo y calcúlalo para
+          asignarlo.
+        </p>
+      ) : null}
 
       {!estructuraValida ? (
         <Aviso tono="advertencia" titulo="Estructura incompleta">
-          Cada día necesita una comida con un platillo y al menos un
-          ingrediente antes de guardar o calcular.
+          Cada comida necesita un platillo con al menos un ingrediente y un peso
+          mayor que cero antes de guardar o calcular.
         </Aviso>
       ) : null}
       {dirty && estructuraValida ? (
@@ -569,7 +1210,10 @@ export function ConstructorMenu({
             >
               Conservar borrador y reintentar
             </Boton>
-            <Boton variante="terciario" onClick={() => window.location.reload()}>
+            <Boton
+              variante="terciario"
+              onClick={() => window.location.reload()}
+            >
               Recargar y descartar
             </Boton>
           </div>
@@ -583,512 +1227,1007 @@ export function ConstructorMenu({
           </Aviso>
         </div>
       ) : null}
-      {mensaje ? <Aviso tono="exito" titulo="Listo">{mensaje}</Aviso> : null}
+      {mensaje ? (
+        <Aviso tono="exito" titulo="Listo">
+          {mensaje}
+        </Aviso>
+      ) : null}
 
-      <div className="constructor__rejilla">
-        <div className="constructor__arbol">
-          <section className="panel">
-            <div className="panel__cabecera">
-              <h2 className="t-h2">Datos del menú</h2>
-            </div>
-            <div className="panel__cuerpo">
-              <Campo
-                id="menu-nombre-editor"
-                etiqueta="Nombre"
-                value={nombre}
-                onChange={(evento) => setNombre(evento.target.value)}
-                requerido
-              />
-              <CampoArea
-                id="menu-descripcion-editor"
-                etiqueta="Descripción"
-                value={descripcion}
-                onChange={(evento) => setDescripcion(evento.target.value)}
-                rows={2}
-              />
-            </div>
-          </section>
+      <div className="menu-constructor__rejilla">
+        <div className="menu-constructor__contenido">
+          <div className="menu-dias" role="tablist" aria-label="Días del menú">
+            {estructura.dias.map((item) => {
+              const seleccionado = item.dia === diaActivo;
+              return (
+                <button
+                  key={item.dia}
+                  type="button"
+                  role="tab"
+                  id={`${baseId}-tab-${item.dia}`}
+                  aria-selected={seleccionado}
+                  aria-controls={`${baseId}-panel-${item.dia}`}
+                  tabIndex={seleccionado ? 0 : -1}
+                  className="menu-dia-tab"
+                  onClick={() => {
+                    setDiaActivo(item.dia);
+                    cerrarBuscador();
+                  }}
+                >
+                  Día {item.dia}
+                </button>
+              );
+            })}
+            {menu.tipo !== "diario" &&
+            estructura.dias.length < maxDias ? (
+              <button
+                type="button"
+                className="menu-dias__agregar"
+                onClick={agregarDia}
+              >
+                + Día
+              </button>
+            ) : null}
+          </div>
 
-          {estructura.dias.map((dia) => (
-            <section className="panel" key={dia.dia}>
-              <div className="panel__cabecera">
-                <div className="pagina__cabecera">
-                  <h2 className="t-h2">Día {dia.dia}</h2>
-                  <div className="formulario__acciones">
-                    <Boton
-                      tamano="pequeno"
-                      variante="secundario"
-                      onClick={() => agregarComida(dia.dia)}
-                    >
-                      Agregar comida
-                    </Boton>
-                    {menu.tipo !== "diario" && estructura.dias.length > 1 ? (
-                      <Boton
-                        tamano="pequeno"
-                        variante="terciario"
-                        onClick={() => quitarDia(dia.dia)}
+          {estructura.dias.map((item) => (
+            <div
+              key={item.dia}
+              role="tabpanel"
+              id={`${baseId}-panel-${item.dia}`}
+              aria-labelledby={`${baseId}-tab-${item.dia}`}
+              hidden={item.dia !== diaActivo}
+              tabIndex={0}
+              className="menu-dia"
+            >
+              {item.dia === diaActivo
+                ? item.comidas.map((comida, indiceComida) => {
+                    const filas = filasDeComida(comida);
+                    const energia = energiaDeComida(comida, alimentos);
+                    const buscadorAbierto =
+                      destino?.dia === item.dia &&
+                      destino.comida === indiceComida;
+                    const inputId = `${baseId}-buscar-${item.dia}-${indiceComida}`;
+                    return (
+                      <article
+                        className="menu-comida"
+                        key={comida.id ?? indiceComida}
                       >
-                        Quitar día
-                      </Boton>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-              <div className="panel__cuerpo">
-                {dia.comidas.map((comida, indiceComida) => (
-                  <article className="constructor__comida" key={comida.id ?? indiceComida}>
-                    <div className="constructor__comida-cabecera">
-                      <label className="campo">
-                        <span className="campo__etiqueta">Comida {indiceComida + 1}</span>
-                        <input
-                          className="entrada"
-                          value={comida.nombre}
-                          onChange={(evento) =>
-                            cambiarComidaNombre(dia.dia, indiceComida, evento.target.value)
-                          }
-                          required
-                        />
-                      </label>
-                      <div className="formulario__acciones">
-                        <Boton
-                          tamano="pequeno"
-                          variante="terciario"
-                          onClick={() => moverComida(dia.dia, indiceComida, -1)}
-                          disabled={indiceComida === 0}
-                          aria-label={`Subir ${comida.nombre}`}
-                        >
-                          Subir
-                        </Boton>
-                        <Boton
-                          tamano="pequeno"
-                          variante="terciario"
-                          onClick={() => moverComida(dia.dia, indiceComida, 1)}
-                          disabled={indiceComida === dia.comidas.length - 1}
-                          aria-label={`Bajar ${comida.nombre}`}
-                        >
-                          Bajar
-                        </Boton>
-                        <Boton
-                          tamano="pequeno"
-                          variante="peligro"
-                          onClick={() => quitarComida(dia.dia, indiceComida)}
-                          disabled={dia.comidas.length <= 1}
-                        >
-                          Quitar comida
-                        </Boton>
-                      </div>
-                    </div>
-
-                    {comida.platillos.map((platillo, indicePlatillo) => (
-                      <div className="constructor__platillo" key={platillo.id ?? indicePlatillo}>
-                        <p className="t-pequeno">{platillo.nombre}</p>
-                        <ul className="constructor__ingredientes">
-                          {platillo.ingredientes.map((ingrediente, indice) => (
-                            <li key={`${ingrediente.alimento_id}-${indice}`}>
-                              <span>{ingrediente.nombre}</span>
-                              <label className="constructor__peso">
-                                <span className="t-micro">Peso (g)</span>
-                                <input
-                                  className="entrada"
-                                  type="number"
-                                  min="1"
-                                  step="1"
-                                  value={ingrediente.peso_g}
-                                  onChange={(evento) =>
-                                    cambiarPeso(
-                                      dia.dia,
-                                      indiceComida,
-                                      indicePlatillo,
-                                      indice,
-                                      Number(evento.target.value),
-                                    )
-                                  }
-                                />
-                              </label>
-                              <span className="formulario__acciones">
-                                <Boton
-                                  tamano="pequeno"
-                                  variante="terciario"
+                        <div className="menu-comida__cabecera">
+                          <div className="menu-comida__titulo-grupo">
+                            <input
+                              className="menu-comida__nombre"
+                              value={comida.nombre}
+                              onChange={(evento) =>
+                                cambiarComidaNombre(
+                                  item.dia,
+                                  indiceComida,
+                                  evento.target.value,
+                                )
+                              }
+                              aria-label={`Nombre de la comida ${
+                                indiceComida + 1
+                              }`}
+                            />
+                            <span className="menu-comida__meta">
+                              {filas.length}{" "}
+                              {filas.length === 1 ? "alimento" : "alimentos"}
+                            </span>
+                          </div>
+                          <div className="menu-comida__resumen">
+                            <span className="menu-comida__kcal">
+                              {filas.length === 0
+                                ? "Sin alimentos"
+                                : energia === null
+                                  ? "Sin dato"
+                                  : `${formatear(energia)} kcal`}
+                            </span>
+                            <details className="menu-opciones">
+                              <summary
+                                aria-label={`Opciones de ${comida.nombre}`}
+                              >
+                                ···
+                              </summary>
+                              <div className="menu-opciones__panel">
+                                <button
+                                  type="button"
                                   onClick={() =>
-                                    moverIngrediente(
-                                      dia.dia,
+                                    moverComida(
+                                      item.dia,
                                       indiceComida,
-                                      indicePlatillo,
-                                      indice,
                                       -1,
                                     )
                                   }
-                                  disabled={indice === 0}
-                                  aria-label={`↑ Subir ${ingrediente.nombre}`}
+                                  disabled={indiceComida === 0}
                                 >
-                                  ↑
-                                </Boton>
-                                <Boton
-                                  tamano="pequeno"
-                                  variante="terciario"
+                                  Subir comida
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() =>
-                                    moverIngrediente(
-                                      dia.dia,
+                                    moverComida(item.dia, indiceComida, 1)
+                                  }
+                                  disabled={
+                                    indiceComida === item.comidas.length - 1
+                                  }
+                                >
+                                  Bajar comida
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void guardarComidaEnBiblioteca(
+                                      item.dia,
                                       indiceComida,
-                                      indicePlatillo,
-                                      indice,
-                                      1,
                                     )
                                   }
-                                  disabled={indice === platillo.ingredientes.length - 1}
-                                  aria-label={`↓ Bajar ${ingrediente.nombre}`}
+                                  disabled={guardandoComida || filas.length === 0}
                                 >
-                                  ↓
-                                </Boton>
-                                <Boton
-                                  tamano="pequeno"
-                                  variante="terciario"
+                                  Guardar en mis comidas
+                                </button>
+                                <button
+                                  type="button"
+                                  className="menu-opciones__peligro"
                                   onClick={() =>
-                                    quitarIngrediente(
-                                      dia.dia,
-                                      indiceComida,
-                                      indicePlatillo,
-                                      indice,
-                                    )
+                                    quitarComida(item.dia, indiceComida)
                                   }
-                                  aria-label={`Quitar ${ingrediente.nombre}`}
+                                  disabled={item.comidas.length <= 1}
                                 >
-                                  Quitar
-                                </Boton>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                        <div className="formulario__acciones">
-                          <Boton
-                            tamano="pequeno"
-                            variante="secundario"
-                            onClick={() =>
-                              abrirBuscador(dia.dia, indiceComida, indicePlatillo)
-                            }
-                          >
-                            Agregar ingrediente
-                          </Boton>
-                          <Boton
-                            tamano="pequeno"
-                            variante="terciario"
-                            onClick={() => agregarPlatillo(dia.dia, indiceComida)}
-                          >
-                            Agregar platillo
-                          </Boton>
+                                  Quitar comida
+                                </button>
+                              </div>
+                            </details>
+                          </div>
                         </div>
 
-                        {destino &&
-                        destino.dia === dia.dia &&
-                        destino.comida === indiceComida &&
-                        destino.platillo === indicePlatillo ? (
-                          <div className="constructor__buscador">
-                            <div className="formulario__acciones">
-                              <label className="campo">
-                                <span className="campo__etiqueta">Buscar alimento</span>
-                                <input
-                                  className="entrada"
-                                  value={busqueda}
-                                  onChange={(evento) => setBusqueda(evento.target.value)}
-                                  onKeyDown={(evento) => {
-                                    if (evento.key === "Enter") {
-                                      evento.preventDefault();
-                                      void buscar();
-                                    }
-                                    if (evento.key === "Escape") setDestino(null);
-                                  }}
-                                  autoFocus
-                                />
-                              </label>
-                              <Boton
-                                tamano="pequeno"
-                                variante="secundario"
-                                cargando={buscando}
-                                onClick={() => void buscar()}
-                              >
-                                Buscar
-                              </Boton>
-                              <Boton
-                                tamano="pequeno"
-                                variante="terciario"
-                                onClick={() => setDestino(null)}
-                              >
-                                Cancelar
-                              </Boton>
-                            </div>
-                            {resultados.length > 0 ? (
-                              <ul className="lista-solicitudes">
-                                {resultados.map((alimento) => (
-                                  <li key={alimento.id}>
-                                    <span>
-                                      {alimento.nombre}{" "}
-                                      <span className="t-pequeno">
-                                        ({alimento.macronutrientes.energia_kcal ?? "Sin dato"} kcal/100 g)
-                                      </span>
+                        {filas.length > 0 ? (
+                          <div className="menu-tabla-scroll">
+                            <table className="menu-tabla">
+                              <caption className="visualmente-oculto">
+                                Alimentos de {comida.nombre}
+                              </caption>
+                              <colgroup>
+                                <col />
+                                <col className="menu-col-peso" />
+                                <col className="menu-col-num" />
+                                <col className="menu-col-num" />
+                                <col className="menu-col-num" />
+                                <col className="menu-col-num" />
+                                <col className="menu-col-num" />
+                                <col className="menu-col-acciones" />
+                              </colgroup>
+                              <thead>
+                                <tr>
+                                  <th scope="col">Alimento</th>
+                                  <th scope="col">Peso</th>
+                                  <th scope="col">
+                                    <span>Energía</span>
+                                    <span>kcal</span>
+                                  </th>
+                                  <th scope="col">
+                                    <span>Proteína</span>
+                                    <span>g</span>
+                                  </th>
+                                  <th scope="col">
+                                    <span>Potasio</span>
+                                    <span>mg</span>
+                                  </th>
+                                  <th scope="col">
+                                    <span>Fósforo</span>
+                                    <span>mg</span>
+                                  </th>
+                                  <th scope="col">
+                                    <span>Sodio</span>
+                                    <span>mg</span>
+                                  </th>
+                                  <th scope="col">
+                                    <span className="visualmente-oculto">
+                                      Acciones
                                     </span>
-                                    <Boton
-                                      tamano="pequeno"
-                                      variante="secundario"
-                                      onClick={() => agregarIngrediente(alimento)}
-                                    >
-                                      Agregar
-                                    </Boton>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : null}
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {comida.platillos.flatMap(
+                                  (platillo, indicePlatillo) =>
+                                    platillo.ingredientes.map(
+                                      (ingrediente, indiceIngrediente) => {
+                                        const alimento =
+                                          alimentos[ingrediente.alimento_id];
+                                        const fuente = fuenteDe(alimento);
+                                        const energiaFila = valorNutrimento(
+                                          ingrediente,
+                                          "energia_kcal",
+                                          alimentos,
+                                        );
+                                        const proteinaFila = valorNutrimento(
+                                          ingrediente,
+                                          "proteina_g",
+                                          alimentos,
+                                        );
+                                        const potasioFila = valorNutrimento(
+                                          ingrediente,
+                                          "potasio_mg",
+                                          alimentos,
+                                        );
+                                        const fosforoFila = valorNutrimento(
+                                          ingrediente,
+                                          "fosforo_mg",
+                                          alimentos,
+                                        );
+                                        const sodioFila = valorNutrimento(
+                                          ingrediente,
+                                          "sodio_mg",
+                                          alimentos,
+                                        );
+                                        const dato = (
+                                          valor: number | null,
+                                          decimales: number,
+                                        ) =>
+                                          valor === null ? (
+                                            <span
+                                              className="menu-dato-faltante"
+                                              title="Sin dato"
+                                            >
+                                              Sin dato
+                                            </span>
+                                          ) : (
+                                            formatear(valor, decimales)
+                                          );
+                                        return (
+                                          <tr
+                                            key={`${platillo.id ?? indicePlatillo}-${ingrediente.alimento_id}-${indiceIngrediente}`}
+                                          >
+                                            <td>
+                                              <div className="menu-alimento">
+                                                <span>
+                                                  {ingrediente.nombre}
+                                                </span>
+                                                {fuente ? (
+                                                  <span className="menu-fuente">
+                                                    {fuente}
+                                                  </span>
+                                                ) : null}
+                                              </div>
+                                              {comida.platillos.length > 1 ? (
+                                                <span className="menu-platillo">
+                                                  {platillo.nombre}
+                                                </span>
+                                              ) : null}
+                                            </td>
+                                            <td>
+                                              <label className="menu-peso">
+                                                <span className="visualmente-oculto">
+                                                  Peso (g) de{" "}
+                                                  {ingrediente.nombre}
+                                                </span>
+                                                <input
+                                                  className="entrada"
+                                                  type="number"
+                                                  min="1"
+                                                  max="5000"
+                                                  step="1"
+                                                  value={ingrediente.peso_g}
+                                                  onChange={(evento) =>
+                                                    cambiarPeso(
+                                                      item.dia,
+                                                      indiceComida,
+                                                      indicePlatillo,
+                                                      indiceIngrediente,
+                                                      Number(
+                                                        evento.target.value,
+                                                      ),
+                                                    )
+                                                  }
+                                                />
+                                                <span
+                                                  className="menu-peso__unidad"
+                                                  aria-hidden="true"
+                                                >
+                                                  g
+                                                </span>
+                                              </label>
+                                            </td>
+                                            <td className="menu-num">
+                                              {dato(energiaFila, 0)}
+                                            </td>
+                                            <td className="menu-num">
+                                              {dato(proteinaFila, 1)}
+                                            </td>
+                                            <td className="menu-num">
+                                              {dato(potasioFila, 0)}
+                                            </td>
+                                            <td className="menu-num">
+                                              {dato(fosforoFila, 0)}
+                                            </td>
+                                            <td className="menu-num">
+                                              {dato(sodioFila, 0)}
+                                            </td>
+                                            <td className="menu-fila__acciones">
+                                              <button
+                                                type="button"
+                                                aria-label={`Subir ${ingrediente.nombre}`}
+                                                disabled={indiceIngrediente === 0}
+                                                onClick={() =>
+                                                  moverIngrediente(
+                                                    item.dia,
+                                                    indiceComida,
+                                                    indicePlatillo,
+                                                    indiceIngrediente,
+                                                    -1,
+                                                  )
+                                                }
+                                              >
+                                                ↑
+                                              </button>
+                                              <button
+                                                type="button"
+                                                aria-label={`Bajar ${ingrediente.nombre}`}
+                                                disabled={
+                                                  indiceIngrediente ===
+                                                  platillo.ingredientes.length -
+                                                    1
+                                                }
+                                                onClick={() =>
+                                                  moverIngrediente(
+                                                    item.dia,
+                                                    indiceComida,
+                                                    indicePlatillo,
+                                                    indiceIngrediente,
+                                                    1,
+                                                  )
+                                                }
+                                              >
+                                                ↓
+                                              </button>
+                                              <button
+                                                type="button"
+                                                aria-label={`Quitar ${ingrediente.nombre}`}
+                                                onClick={() =>
+                                                  quitarIngrediente(
+                                                    item.dia,
+                                                    indiceComida,
+                                                    indicePlatillo,
+                                                    indiceIngrediente,
+                                                  )
+                                                }
+                                              >
+                                                ×
+                                              </button>
+                                            </td>
+                                          </tr>
+                                        );
+                                      },
+                                    ),
+                                )}
+                              </tbody>
+                            </table>
                           </div>
-                        ) : null}
-                      </div>
-                    ))}
-                  </article>
-                ))}
-              </div>
-            </section>
-          ))}
+                        ) : (
+                          <p className="menu-comida__vacia">
+                            Esta comida aún no tiene alimentos.
+                          </p>
+                        )}
 
-          {menu.tipo !== "diario" ? (
-            <Boton variante="secundario" onClick={agregarDia} disabled={estructura.dias.length >= 7}>
-              Agregar día
-            </Boton>
-          ) : null}
-        </div>
-
-        <aside className="constructor__panel" aria-label="Panel nutrimental en vivo">
-          <div className="panel">
-            <div className="panel__cabecera">
-              <div className="pagina__cabecera">
-                <h2 className="t-h2">Etiqueta en vivo</h2>
-                <span className="t-micro" role="status" aria-live="polite">
-                  {estadoPreview === "calculando"
-                    ? "Calculando…"
-                    : estadoPreview === "error"
-                      ? "Sin cálculo"
-                      : estadoPreview === "listo"
-                        ? "Cálculo actualizado"
-                        : "Agrega ingredientes"}
-                </span>
-              </div>
-            </div>
-            <div className="panel__cuerpo" aria-live="polite">
-              {!previewVisible ? (
-                <p className="t-pequeno">
-                  El cálculo aparecerá al agregar ingredientes.
-                </p>
-              ) : (
-                <>
-                  <dl className="datos-lista">
-                    {Object.entries(previewVisible.totales)
-                      .filter(([clave]) => ETIQUETAS[clave])
-                      .map(([clave, valor]) => (
-                        <div className="dato" key={clave}>
-                          <dt>{ETIQUETAS[clave]}</dt>
-                          <dd>
-                            <span
-                              className={
-                                valor === null ? "valor valor--faltante" : undefined
+                        {buscadorAbierto ? (
+                          <div className="menu-buscador">
+                            <div className="menu-buscador__fuente">
+                              <SelectorFuente
+                                valor={fuenteBusqueda}
+                                etiqueta="Buscar en"
+                                onCambiar={(fuente) => {
+                                  setFuenteBusqueda(fuente);
+                                  setResultados([]);
+                                  setSinResultados(false);
+                                  setIndiceResultado(0);
+                                }}
+                              />
+                            </div>
+                            <label
+                              className="menu-buscador__campo"
+                              htmlFor={inputId}
+                            >
+                              <span className="menu-buscador__etiqueta">
+                                Agregar a {comida.nombre}
+                              </span>
+                              <div className="menu-buscador__control">
+                                <input
+                                  id={inputId}
+                                  className="menu-buscador__input"
+                                  role="combobox"
+                                  aria-expanded={resultados.length > 0}
+                                  aria-controls={listadoId}
+                                  aria-autocomplete="list"
+                                  aria-activedescendant={opcionActiva}
+                                  autoComplete="off"
+                                  autoFocus
+                                  placeholder="Busca un alimento"
+                                  value={busqueda}
+                                  onChange={(evento) => {
+                                    const texto = evento.target.value;
+                                    setBusqueda(texto);
+                                    setSinResultados(false);
+                                    if (texto.trim().length < 2) {
+                                      setResultados([]);
+                                      setBuscando(false);
+                                    }
+                                  }}
+                                  onKeyDown={navegarResultados}
+                                />
+                                {buscando ? (
+                                  <span className="menu-buscador__estado">
+                                    Buscando…
+                                  </span>
+                                ) : null}
+                              </div>
+                            </label>
+                            {resultados.length > 0 ? (
+                              <ul
+                                className="menu-resultados"
+                                role="listbox"
+                                id={listadoId}
+                                aria-label={`Resultados para ${comida.nombre}`}
+                              >
+                                {resultados.map((alimento, indice) => {
+                                  const activo = indice === indiceResultado;
+                                  const energiaOpcion =
+                                    alimento.macronutrientes.energia_kcal;
+                                  const potasioOpcion =
+                                    alimento.minerales.potasio_mg;
+                                  const fosforoOpcion =
+                                    alimento.minerales.fosforo_mg;
+                                  return (
+                                    <li
+                                      key={alimento.id}
+                                      id={`${baseId}-opcion-${alimento.id}`}
+                                      role="option"
+                                      aria-selected={activo}
+                                      className={`menu-resultado${
+                                        activo
+                                          ? " menu-resultado--activo"
+                                          : ""
+                                      }`}
+                                      onMouseEnter={() =>
+                                        setIndiceResultado(indice)
+                                      }
+                                      onClick={() =>
+                                        agregarIngrediente(alimento)
+                                      }
+                                    >
+                                      <span className="menu-resultado__nombre">
+                                        {alimento.nombre}
+                                      </span>
+                                      <span className="menu-resultado__meta">
+                                        por 100 g ·{" "}
+                                        {energiaOpcion === null ||
+                                        energiaOpcion === undefined
+                                          ? "Sin dato"
+                                          : `${formatear(energiaOpcion)} kcal`}{" "}
+                                        · K{" "}
+                                        {potasioOpcion === null ||
+                                        potasioOpcion === undefined
+                                          ? "Sin dato"
+                                          : `${formatear(potasioOpcion)} mg`}{" "}
+                                        · P{" "}
+                                        {fosforoOpcion === null ||
+                                        fosforoOpcion === undefined
+                                          ? "Sin dato"
+                                          : `${formatear(fosforoOpcion)} mg`}{" "}
+                                        · {fuenteDe(alimento) ?? "Sin fuente"}
+                                      </span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            ) : sinResultados && !buscando ? (
+                              <p className="menu-buscador__vacio">
+                                No encontramos alimentos con ese nombre.
+                              </p>
+                            ) : null}
+                            <div className="menu-buscador__ayuda">
+                              <span>
+                                <kbd>↑</kbd>
+                                <kbd>↓</kbd> elegir
+                              </span>
+                              <span>
+                                <kbd>Enter</kbd> agregar
+                              </span>
+                              <span>
+                                <kbd>Esc</kbd> cerrar
+                              </span>
+                              <button
+                                type="button"
+                                className="menu-enlace"
+                                onClick={cerrarBuscador}
+                              >
+                                Cerrar
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="menu-comida__pie">
+                            <button
+                              type="button"
+                              className="menu-enlace"
+                              onClick={() =>
+                                abrirBuscador(item.dia, indiceComida)
                               }
                             >
-                              {valorTotal(valor)}
-                            </span>
-                          </dd>
-                        </div>
-                      ))}
-                  </dl>
-                  {previewVisible.incompletos.length > 0 ? (
-                    <Aviso tono="advertencia" titulo="Total incompleto">
-                      Faltan datos en {previewVisible.incompletos.length} nutrimentos.
-                      Se muestran como “Sin dato”, no como cero.
-                    </Aviso>
-                  ) : null}
-                  {CRITICOS.some((clave) =>
-                    previewVisible.incompletos.includes(clave),
-                  ) ? (
-                    <p className="t-pequeno">
-                      Críticos con dato faltante:{" "}
-                      {CRITICOS.filter((clave) =>
-                        previewVisible.incompletos.includes(clave),
-                      ).join(", ")}
-                      .
-                    </p>
-                  ) : null}
-                  {previewVisible.advertencias.length > 0 ? (
-                    <div>
-                      <p className="t-micro">
-                        {previewVisible.advertencias.length} Insight
-                        {previewVisible.advertencias.length === 1 ? "" : "s"}
-                      </p>
-                      <ul className="lista-solicitudes">
-                        {previewVisible.advertencias.map((texto) => (
-                          <li key={texto}>{texto}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </>
-              )}
-              <p className="t-micro">
-                Apoyo a la decisión. La responsabilidad clínica es de quien
-                prescribe.
-              </p>
+                              + Agregar alimento
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })
+                : null}
             </div>
+          ))}
+
+          <div className="menu-dia__pie">
+            <Boton
+              variante="secundario"
+              onClick={() => agregarComida(diaActivo)}
+            >
+              Agregar comida
+            </Boton>
+            <Boton
+              variante="terciario"
+              onClick={() => void abrirComidasGuardadas()}
+            >
+              Usar comida guardada
+            </Boton>
+          </div>
+        </div>
+
+        <aside
+          className="menu-etiqueta"
+          aria-label="Panel nutrimental en vivo"
+        >
+          <div className="menu-etiqueta__cabecera">
+            <h2 className="t-h2">Etiqueta nutrimental</h2>
+            <p className="menu-etiqueta__sub">
+              Día {dia?.dia ?? 1} · vista previa en vivo ·{" "}
+              {vigente && !dirty ? "cálculo vigente" : "sin calcular"}
+            </p>
           </div>
 
-          {vigente && previewVisible ? (
-            <div className="panel">
-              <div className="panel__cabecera">
-                <h2 className="t-h2">Ajuste manual</h2>
-                <p className="t-pequeno">
-                  El motivo es obligatorio y queda en el historial.
-                </p>
-              </div>
-              <div className="panel__cuerpo">
-                {ajuste ? (
-                  <form className="formulario" onSubmit={guardarAjuste}>
-                    <label className="campo">
-                      <span className="campo__etiqueta">Nutrimento</span>
-                      <select
-                        className="selector"
-                        value={ajuste.nutrimento}
-                        onChange={(evento) =>
-                          setAjuste({ ...ajuste, nutrimento: evento.target.value })
-                        }
-                      >
-                        {NUTRIMENTOS_AJUSTE.map((clave) => (
-                          <option key={clave} value={clave}>
-                            {ETIQUETAS[clave]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <Campo
-                      id="ajuste-valor"
-                      etiqueta="Valor nuevo"
-                      type="number"
-                      step="any"
-                      value={ajuste.valor}
-                      onChange={(evento) =>
-                        setAjuste({ ...ajuste, valor: evento.target.value })
-                      }
-                      requerido
-                    />
-                    <Campo
-                      id="ajuste-motivo"
-                      etiqueta="Motivo"
-                      value={ajuste.motivo}
-                      onChange={(evento) =>
-                        setAjuste({ ...ajuste, motivo: evento.target.value })
-                      }
-                      requerido
-                    />
-                    <div className="formulario__acciones">
-                      <Boton type="submit" cargando={ajustando}>
-                        Guardar ajuste
-                      </Boton>
-                      <Boton
-                        type="button"
-                        variante="terciario"
-                        onClick={() => setAjuste(null)}
-                      >
-                        Cancelar
-                      </Boton>
-                    </div>
-                  </form>
-                ) : (
-                  <Boton
-                    variante="secundario"
-                    onClick={() =>
-                      setAjuste({
-                        nutrimento: "energia_kcal",
-                        valor: String(
-                          menu.totales_efectivos?.energia_kcal ??
-                            previewVisible.totales.energia_kcal ??
-                            "",
-                        ),
-                        motivo: "",
-                      })
-                    }
+          <div className="menu-etiqueta__energia">
+            <span>Energía</span>
+            <span className="menu-etiqueta__energia-valor">
+              {energiaTotal === null || energiaTotal === undefined
+                ? "Sin dato"
+                : formatear(energiaTotal)}
+              {energiaTotal === null || energiaTotal === undefined ? null : (
+                <span className="menu-etiqueta__unidad">kcal</span>
+              )}
+            </span>
+          </div>
+
+          <section className="menu-etiqueta__grupo">
+            <h3 className="menu-etiqueta__grupo-titulo">Críticos</h3>
+            {CRITICOS.map((clave) => renderCritico(clave))}
+          </section>
+
+          <section className="menu-etiqueta__grupo">
+            <h3 className="menu-etiqueta__grupo-titulo">
+              Macronutrientes
+            </h3>
+            <div className="menu-etiqueta__fila">
+              <span>Lípidos</span>
+              <span className="menu-etiqueta__valor">
+                {previewVisible?.totales.lipidos_g === null ||
+                previewVisible?.totales.lipidos_g === undefined
+                  ? "Sin dato"
+                  : `${formatear(previewVisible.totales.lipidos_g, 1)} g`}
+              </span>
+            </div>
+            <div className="menu-etiqueta__fila">
+              <span>Hidratos de carbono</span>
+              <span className="menu-etiqueta__valor">
+                {previewVisible?.totales.hidratos_carbono_g === null ||
+                previewVisible?.totales.hidratos_carbono_g === undefined
+                  ? "Sin dato"
+                  : `${formatear(
+                      previewVisible.totales.hidratos_carbono_g,
+                      1,
+                    )} g`}
+              </span>
+            </div>
+          </section>
+
+          {clavesFaltantes.length > 0 ? (
+            <div className="menu-etiqueta__aviso">
+              <Icono nombre="advertencia" tamano={18} />
+              <div>
+                <p>
+                  {textoFaltantes(clavesFaltantes, nombresFaltantes)}{" "}
+                  <button
+                    type="button"
+                    className="menu-enlace menu-enlace--fuerte"
+                    onClick={() => setDialogoNutrientes(true)}
                   >
-                    Ajustar un total
-                  </Boton>
-                )}
-                {menu.ajustes_manuales.length > 0 ? (
-                  <ul className="lista-solicitudes">
-                    {menu.ajustes_manuales.map((registro, indice) => {
-                      const item = registro as Record<string, unknown>;
-                      return (
-                        <li key={indice}>
-                          <span>
-                            {ETIQUETAS[String(item.nutrimento)] ?? String(item.nutrimento)}
-                            {": "}
-                            {String(item.valor_nuevo)}
-                            {item.vigente ? " (vigente)" : " (histórico)"}
-                          </span>
-                          <span className="t-pequeno">{String(item.motivo ?? "")}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
+                    Ver alimento
+                  </button>
+                </p>
               </div>
             </div>
           ) : null}
 
-          <div className="panel">
-            <div className="panel__cabecera">
-              <h2 className="t-h2">Asignar</h2>
-              {!vigente ? (
-                <p className="t-pequeno">
-                  Solo los menús calculados y vigentes se pueden asignar.
-                </p>
-              ) : null}
-            </div>
-            <div className="panel__cuerpo">
-              {pacientes.length === 0 ? (
-                <Aviso tono="advertencia">
-                  Necesitas un paciente con vínculo activo.
-                </Aviso>
-              ) : (
-                <div className="formulario">
-                  <label className="campo">
-                    <span className="campo__etiqueta">Paciente</span>
-                    <select
-                      className="selector"
-                      value={pacienteId}
-                      onChange={(evento) => setPacienteId(evento.target.value)}
-                    >
-                      {pacientes.map((paciente) => (
-                        <option key={paciente.id} value={paciente.id}>
-                          {paciente.nombre} {paciente.apellidos}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <Campo
-                    id="menu-fecha-inicio-editor"
-                    etiqueta="Fecha de inicio"
-                    type="date"
-                    value={fechaInicio}
-                    onChange={(evento) => setFechaInicio(evento.target.value)}
-                    requerido
-                  />
-                  <Boton
-                    variante="secundario"
-                    cargando={asignando}
-                    disabled={!vigente}
-                    onClick={() => void asignar()}
-                  >
-                    Asignar menú
-                  </Boton>
-                </div>
-              )}
-              <p className="t-micro">
-                Fecha de referencia: {fecha(menu.fecha_inicio)}.
-              </p>
-            </div>
+          <div className="menu-etiqueta__acciones">
+            <Boton
+              variante="secundario"
+              anchoCompleto
+              onClick={() => setDialogoNutrientes(true)}
+            >
+              Ver todos los nutrientes
+            </Boton>
+            <button
+              type="button"
+              className="menu-enlace"
+              onClick={abrirAjuste}
+              disabled={!vigente}
+            >
+              Ajustar un total
+            </button>
           </div>
+
+          <p className="menu-etiqueta__nota">
+            {fuentesUsadas.length > 0
+              ? `Fuentes de este menú: ${fuentesUsadas.join(", ")}.`
+              : "Fuentes: USDA, SMAE, BAM y alimentos propios."}{" "}
+            Apoyo a la decisión: la responsabilidad clínica es del nutriólogo.
+          </p>
+          <p
+            className="visualmente-oculto"
+            role="status"
+            aria-live="polite"
+          >
+            {textoEstadoPreview}
+          </p>
         </aside>
       </div>
+
+      <Dialogo
+        abierto={dialogoDatos}
+        onCerrar={() => setDialogoDatos(false)}
+        titulo="Datos del menú"
+        descripcion="El nombre y la descripción se guardan junto con el borrador."
+        acciones={
+          <>
+            <Boton
+              variante="secundario"
+              onClick={() => setDialogoDatos(false)}
+            >
+              Cancelar
+            </Boton>
+            <Boton
+              cargando={guardando}
+              onClick={() => void guardarDatos()}
+            >
+              Guardar datos
+            </Boton>
+          </>
+        }
+      >
+        <div className="formulario">
+          <Campo
+            id="menu-nombre-editor"
+            etiqueta="Nombre"
+            value={borradorNombre}
+            onChange={(evento) => setBorradorNombre(evento.target.value)}
+            requerido
+          />
+          <CampoArea
+            id="menu-descripcion-editor"
+            etiqueta="Descripción"
+            value={borradorDescripcion}
+            onChange={(evento) =>
+              setBorradorDescripcion(evento.target.value)
+            }
+            rows={3}
+          />
+          {menu.tipo === "ciclico" ? (
+            <Campo
+              id="menu-fecha-referencia-editor"
+              etiqueta="Fecha de inicio del ciclo"
+              type="date"
+              value={borradorFechaInicio}
+              onChange={(evento) =>
+                setBorradorFechaInicio(evento.target.value)
+              }
+              ayuda="Referencia del día 1 del patrón."
+              requerido
+            />
+          ) : null}
+        </div>
+      </Dialogo>
+
+      <VentanaInformacionNutricional
+        abierto={dialogoNutrientes}
+        onCerrar={() => setDialogoNutrientes(false)}
+        menu={menu}
+        estructura={estructura}
+        diaActivo={diaActivo}
+        alimentos={alimentos}
+      />
+
+      <Dialogo
+        abierto={dialogoAjuste}
+        onCerrar={() => {
+          setDialogoAjuste(false);
+          setAjuste(null);
+        }}
+        titulo="Ajustar un total"
+        descripcion="El motivo es obligatorio y queda en el historial del menú."
+      >
+        {ajuste ? (
+          <form className="formulario" onSubmit={guardarAjuste}>
+            <label className="campo">
+              <span className="campo__etiqueta">Nutrimento</span>
+              <select
+                className="selector"
+                value={ajuste.nutrimento}
+                onChange={(evento) =>
+                  setAjuste({
+                    ...ajuste,
+                    nutrimento: evento.target.value,
+                  })
+                }
+              >
+                {NUTRIMENTOS_AJUSTE.map((clave) => (
+                  <option key={clave} value={clave}>
+                    {ETIQUETAS[clave]} ({UNIDADES[clave]})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Campo
+              id="ajuste-valor"
+              etiqueta="Valor nuevo"
+              type="number"
+              step="any"
+              min="0"
+              value={ajuste.valor}
+              onChange={(evento) =>
+                setAjuste({ ...ajuste, valor: evento.target.value })
+              }
+              requerido
+            />
+            <Campo
+              id="ajuste-motivo"
+              etiqueta="Motivo"
+              value={ajuste.motivo}
+              onChange={(evento) =>
+                setAjuste({ ...ajuste, motivo: evento.target.value })
+              }
+              requerido
+            />
+            <div className="formulario__acciones">
+              <Boton type="submit" cargando={ajustando}>
+                Guardar ajuste
+              </Boton>
+              <Boton
+                type="button"
+                variante="terciario"
+                onClick={() => {
+                  setDialogoAjuste(false);
+                  setAjuste(null);
+                }}
+              >
+                Cancelar
+              </Boton>
+            </div>
+            {menu.ajustes_manuales.length > 0 ? (
+              <ul className="lista-solicitudes">
+                {menu.ajustes_manuales.map((registro, indice) => {
+                  const item = registro as Record<string, unknown>;
+                  return (
+                    <li key={indice}>
+                      <span>
+                        {ETIQUETAS[String(item.nutrimento)] ??
+                          String(item.nutrimento)}
+                        {": "}
+                        {String(item.valor_nuevo)}
+                        {item.vigente ? " (vigente)" : " (histórico)"}
+                      </span>
+                      <span className="t-pequeno">
+                        {String(item.motivo ?? "")}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </form>
+        ) : null}
+      </Dialogo>
+
+      <Dialogo
+        abierto={dialogoAsignar}
+        onCerrar={cerrarDialogoAsignar}
+        titulo="Asignar menú"
+        descripcion="Solo los menús calculados y vigentes se pueden asignar."
+        acciones={
+          <>
+            <Boton
+              variante="secundario"
+              onClick={cerrarDialogoAsignar}
+            >
+              Cancelar
+            </Boton>
+            <Boton
+              cargando={asignando}
+              disabled={
+                pacientes.length === 0 ||
+                evaluandoRestricciones ||
+                evaluacion?.bloqueada === true
+              }
+              onClick={() => void asignar()}
+            >
+              Confirmar asignación
+            </Boton>
+          </>
+        }
+      >
+        {pacientes.length === 0 ? (
+          <Aviso tono="advertencia">
+            Necesitas un paciente con vínculo activo.
+          </Aviso>
+        ) : (
+          <div className="formulario">
+            <label className="campo">
+              <span className="campo__etiqueta">Paciente</span>
+              <select
+                className="selector"
+                value={pacienteId}
+                onChange={(evento) => cambiarPaciente(evento.target.value)}
+              >
+                {pacientes.map((paciente) => (
+                  <option key={paciente.id} value={paciente.id}>
+                    {paciente.nombre} {paciente.apellidos}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Campo
+              id="menu-fecha-inicio-editor"
+              etiqueta="Fecha de inicio de la asignación"
+              type="date"
+              value={fechaInicio}
+              onChange={(evento) => setFechaInicio(evento.target.value)}
+              ayuda={
+                menu.tipo === "ciclico"
+                  ? "El día 1 del ciclo se cuenta desde esta fecha para el paciente."
+                  : undefined
+              }
+              requerido
+            />
+            <p className="t-micro">
+              Fecha de referencia: {fecha(menu.fecha_inicio)}.
+            </p>
+            {evaluandoRestricciones ? (
+              <p className="t-pequeno" role="status">
+                Evaluando restricciones del paciente...
+              </p>
+            ) : null}
+            {errorRestricciones ? (
+              <Aviso tono="advertencia" titulo="No se pudieron verificar las restricciones">
+                {errorRestricciones} El servidor volverá a validarlas al
+                confirmar la asignación.
+              </Aviso>
+            ) : null}
+            {evaluacion ? (
+              <section aria-label="Resultado de restricciones">
+                <Aviso
+                  tono={
+                    evaluacion.bloqueada
+                      ? "peligro"
+                      : evaluacion.cumple
+                        ? "exito"
+                        : "advertencia"
+                  }
+                  titulo={
+                    evaluacion.bloqueada
+                      ? "Asignación bloqueada por una restricción estricta"
+                      : evaluacion.cumple
+                        ? "El menú cumple las restricciones configuradas"
+                        : "El menú tiene advertencias de restricciones"
+                  }
+                >
+                  {evaluacion.restricciones.length === 0
+                    ? "Este paciente no tiene restricciones configuradas."
+                    : evaluacion.bloqueada
+                      ? "Corrige el menú o ajusta la restricción antes de asignarlo."
+                      : evaluacion.cumple
+                        ? "Los totales efectivos están dentro de los límites definidos."
+                        : "Puedes asignarlo, pero los límites no estrictos no se cumplen."}
+                </Aviso>
+                {evaluacion.restricciones.length > 0 ? (
+                  <ul className="lista-solicitudes">
+                    {evaluacion.restricciones.map((restriccion) => (
+                      <li key={restriccion.restriccion_id}>
+                        <span>
+                          <strong>{ETIQUETAS[restriccion.nutrimento]}</strong>
+                          {" · "}
+                          {restriccion.mensaje}
+                        </span>
+                        <span className="t-pequeno">
+                          {ESTADOS_RESTRICCION[restriccion.estado]} ·{" "}
+                          {restriccion.estricta ? "estricta" : "advertencia"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </section>
+            ) : null}
+          </div>
+        )}
+      </Dialogo>
+
+      <Dialogo
+        abierto={dialogoComidaGuardada}
+        onCerrar={() => setDialogoComidaGuardada(false)}
+        titulo="Usar comida guardada"
+        descripcion={`Se agregará una copia editable al día ${diaActivo}.`}
+      >
+        {cargandoComidas ? (
+          <p className="t-pequeno">Cargando comidas…</p>
+        ) : comidasGuardadas.length === 0 ? (
+          <Aviso tono="info" titulo="Sin comidas guardadas">
+            Crea comidas en{" "}
+            <Link href="/nutriologo/comidas">Mis comidas</Link> o guarda una
+            comida desde este editor.
+          </Aviso>
+        ) : (
+          <div className="formulario">
+            <Campo
+              id="buscar-comida-guardada"
+              etiqueta="Buscar comida"
+              value={busquedaComida}
+              onChange={(evento) => setBusquedaComida(evento.target.value)}
+              placeholder="Ej. Desayuno"
+            />
+            {comidasFiltradas.length === 0 ? (
+              <Aviso tono="info">
+                No hay comidas que coincidan con la búsqueda.
+              </Aviso>
+            ) : (
+              <ul className="lista-solicitudes">
+                {comidasFiltradas.map((comida) => {
+                  const alimentos = comida.platillos.reduce(
+                    (total, platillo) =>
+                      total + platillo.ingredientes.length,
+                    0,
+                  );
+                  return (
+                    <li key={comida.id}>
+                      <span>
+                        {comida.nombre}{" "}
+                        <span className="t-pequeno">
+                          ({comida.platillos.length}{" "}
+                          {comida.platillos.length === 1
+                            ? "platillo"
+                            : "platillos"}{" "}
+                          · {alimentos}{" "}
+                          {alimentos === 1 ? "alimento" : "alimentos"})
+                        </span>
+                      </span>
+                      <Boton
+                        tamano="pequeno"
+                        variante="secundario"
+                        onClick={() => agregarComidaGuardada(comida)}
+                      >
+                        Agregar
+                      </Boton>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+      </Dialogo>
     </div>
   );
 }

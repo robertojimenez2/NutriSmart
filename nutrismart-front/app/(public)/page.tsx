@@ -13,7 +13,10 @@ export default function Landing() {
       <header className="portada__cabecera">
         <p className="portada__marca">NutriSmart</p>
         <nav aria-label="Acceso" className="portada__acciones">
-          <Link className="boton boton--secundario boton--pequeno" href="/login">
+          <Link
+            className="boton boton--secundario boton--pequeno"
+            href="/login"
+          >
             Iniciar sesión
           </Link>
           <Link className="boton boton--pequeno" href="/registro/nutriologo">
@@ -47,7 +50,10 @@ export default function Landing() {
           </p>
         </div>
 
-        <div className="portada__producto" aria-label="Ejemplo de panel nutrimental">
+        <div
+          className="portada__producto"
+          aria-label="Ejemplo de panel nutrimental"
+        >
           <div className="etiqueta etiqueta--incompleta">
             <div className="etiqueta__cabecera">
               <div>

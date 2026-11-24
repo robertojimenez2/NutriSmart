@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ExportarPlan } from "@/components/menus/ExportarPlan";
 import { Aviso } from "@/components/ui";
 import { apiServidor } from "@/lib/api/servidor";
 import type { components } from "@/types/api";
@@ -25,7 +26,9 @@ function estructura(snapshot: Record<string, unknown>): Estructura | null {
   return valor as Estructura;
 }
 
-function totales(snapshot: Record<string, unknown>): Record<string, unknown> | null {
+function totales(
+  snapshot: Record<string, unknown>,
+): Record<string, unknown> | null {
   const valor = snapshot.totales_efectivos;
   if (!valor || typeof valor !== "object") return null;
   return valor as Record<string, unknown>;
@@ -57,8 +60,22 @@ export default async function MenuPacienteDetallePage({
           <p className="t-micro">Mi menú</p>
           <h1 className="t-h1">{menu.nombre}</h1>
         </div>
-        <Link className="boton boton--terciario" href="/paciente/mis-menus">Volver</Link>
+        <ExportarPlan
+          urlBase={`/api/gateway/api/v1/pacientes/me/menus/${menu.id}/exportar`}
+          nombre={menu.nombre}
+        />
+        <Link className="boton boton--terciario" href="/paciente/mis-menus">
+          Volver
+        </Link>
       </div>
+      {menu.tipo === "ciclico" && menu.ciclo_dias ? (
+        <p className="t-pequeno">
+          Ciclo de {menu.ciclo_dias} días
+          {menu.dia_ciclo_actual
+            ? ` · hoy corresponde al día ${menu.dia_ciclo_actual}`
+            : ""}
+        </p>
+      ) : null}
       <Aviso tono="clinico">
         Esta es la copia del menú que te entregó tu nutriólogo. Si cambia el
         menú original, esta versión no se modifica.
@@ -67,20 +84,28 @@ export default async function MenuPacienteDetallePage({
       {avisos.length > 0 ? (
         <Aviso tono="advertencia" titulo="Advertencias del menú">
           <ul>
-            {avisos.map((texto) => <li key={texto}>{texto}</li>)}
+            {avisos.map((texto) => (
+              <li key={texto}>{texto}</li>
+            ))}
           </ul>
         </Aviso>
       ) : null}
 
       {resumen ? (
         <section className="panel">
-          <div className="panel__cabecera"><h2 className="t-h2">Totales del menú entregado</h2></div>
+          <div className="panel__cabecera">
+            <h2 className="t-h2">Totales del menú entregado</h2>
+          </div>
           <div className="panel__cuerpo">
             <dl className="datos-lista">
               {Object.entries(resumen).map(([clave, valor]) => (
                 <div className="dato" key={clave}>
                   <dt>{etiquetas[clave] ?? clave}</dt>
-                  <dd>{valor === null || valor === undefined ? "Sin dato" : String(valor)}</dd>
+                  <dd>
+                    {valor === null || valor === undefined
+                      ? "Sin dato"
+                      : String(valor)}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -89,7 +114,9 @@ export default async function MenuPacienteDetallePage({
       ) : null}
 
       <section className="panel">
-        <div className="panel__cabecera"><h2 className="t-h2">Contenido</h2></div>
+        <div className="panel__cabecera">
+          <h2 className="t-h2">Contenido</h2>
+        </div>
         <div className="panel__cuerpo">
           {!dias || dias.dias.length === 0 ? (
             <Aviso tono="info">Este menú no tiene días capturados.</Aviso>
@@ -97,25 +124,38 @@ export default async function MenuPacienteDetallePage({
             dias.dias.map((dia) => (
               <div key={dia.dia}>
                 <h3 className="t-h3">Día {dia.dia}</h3>
-                {dia.comidas.length === 0 ? <p className="t-pequeno">Sin comidas.</p> : dia.comidas.map((comida, i) => (
-                  <div key={comida.id ?? i}>
-                    <p><strong>{comida.nombre}</strong></p>
-                    <ul className="lista-solicitudes">
-                      {comida.platillos.map((platillo, j) => (
-                        <li key={platillo.id ?? j}>
-                          <span>
-                            {platillo.nombre}
-                            {platillo.ingredientes.length > 0 ? (
-                              <span className="t-pequeno">
-                                {" "}· {platillo.ingredientes.map((ingrediente) => `${ingrediente.nombre} (${ingrediente.peso_g} g)`).join(", ")}
-                              </span>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                {dia.comidas.length === 0 ? (
+                  <p className="t-pequeno">Sin comidas.</p>
+                ) : (
+                  dia.comidas.map((comida, i) => (
+                    <div key={comida.id ?? i}>
+                      <p>
+                        <strong>{comida.nombre}</strong>
+                      </p>
+                      <ul className="lista-solicitudes">
+                        {comida.platillos.map((platillo, j) => (
+                          <li key={platillo.id ?? j}>
+                            <span>
+                              {platillo.nombre}
+                              {platillo.ingredientes.length > 0 ? (
+                                <span className="t-pequeno">
+                                  {" "}
+                                  ·{" "}
+                                  {platillo.ingredientes
+                                    .map(
+                                      (ingrediente) =>
+                                        `${ingrediente.nombre} (${ingrediente.peso_g} g)`,
+                                    )
+                                    .join(", ")}
+                                </span>
+                              ) : null}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))
+                )}
               </div>
             ))
           )}

@@ -1,4 +1,51 @@
+## 13-11-2026, Fase 2: restricciones nutrimentales (RF27)
+
+**Entregado**
+
+- `/nutriologo/pacientes/[id]/restricciones` permite crear, editar y eliminar límites mínimo/máximo por nutrimento, marcar si la restricción es estricta y agregar una nota.
+- El diálogo “Asignar menú” evalúa los totales efectivos contra las restricciones del paciente. Muestra el resultado y bloquea la confirmación cuando una restricción estricta se incumple o no hay dato.
+- BFF con allowlist para el CRUD de restricciones y la evaluación de menús; tipos regenerados desde OpenAPI. Acceso rápido y navegación del paciente actualizados; ruta incluida en Playwright/axe.
+
+**Comprobaciones**
+
+- `npx tsc --noEmit`, `npm run lint` y `npm run build`: limpios.
+- Playwright/axe en las pantallas del nutriólogo → `1 passed`, incluida la ruta de restricciones.
+
+**Pendiente**
+
+- La generación automática y los menús cíclicos de RF27 no forman parte de esta iteración.
+
+---
+
 # Historial del frontend
+
+## 13-11-2026, Fase 2: evolución del paciente (RF26)
+
+**Entregado**
+
+- `/nutriologo/pacientes/[id]/evolucion` consulta la serie antropométrica y los
+  resultados de laboratorio agrupados por analito desde el nuevo endpoint
+  `GET /pacientes/{id}/evolucion`.
+- Gráficas SVG del lado del servidor para peso, IMC, cintura y grasa corporal,
+  más una tendencia por analito con banda de referencia, puntos fuera de rango
+  y tabla de datos accesible. Sin librerías nuevas.
+- Estados vacíos con enlaces directos a antropometría y laboratorios; acceso
+  rápido a evolución desde el resumen del paciente.
+- BFF con allowlist para la ruta de evolución y tipos regenerados desde el
+  OpenAPI.
+
+**Comprobaciones**
+
+- `npx tsc --noEmit`, `npm run lint` y `npm run build`: limpios.
+- Ruta autenticada con datos demo: HTTP 200 y series visibles; sin el error de
+  `Date.now()` en el prerender.
+- Playwright/axe en las pantallas del nutriólogo → `1 passed`, incluida la
+  ruta de evolución.
+
+**Pendiente**
+
+- Filtros de rango de fechas en la interfaz (la API ya acepta `desde`/`hasta`).
+- Vistas de Fase 3 (asistente y archivos).
 
 Bitácora de entregas de `nutrismart-front`. Las decisiones de diseño viven en
 `docs/diseno.md`; las de arquitectura, en la sección 13 de `AGENTS.md` de la
@@ -227,3 +274,48 @@ raíz.
 - `npx playwright test e2e/axe-pantallas.spec.ts --workers=1`: 4 passed.
 - `npx playwright test e2e/capturas.spec.ts --workers=1`: 4 passed sobre
   `next start` de producción.
+
+
+## Generación automática de menús diarios (RF27) — 13-11-2026
+
+- Se añadió `/nutriologo/menus/generar` con el cliente `FormularioGenerarMenu`. Permite elegir un paciente activo, nombre y descripción, energía diaria, macros opcionales (los tres o ninguno), comidas con porcentaje de energía, búsqueda y selección de alimentos candidatos, alimentos por comida y pesos mínimo/máximo.
+- El formulario valida en cliente la suma de porcentajes, el mínimo de dos alimentos, la coherencia de macros y el rango de pesos antes de llamar a `POST /api/v1/menus/generar`. Tras generar, muestra el estado calculado, la evaluación de restricciones, los totales logrados frente al objetivo y un enlace al constructor del menú.
+- Se agregó el enlace “Generar menú” en la lista, la ruta a la allowlist del BFF, los alias de tipos generados y la ruta a la suite axe.
+- Verificación: `npx tsc --noEmit`, `npm run lint` y `npm run build` correctos; Playwright/axe del nutriólogo → `1 passed`, incluida `/nutriologo/menus/generar`.
+- Alcance de esa entrega: menús diarios; los patrones cíclicos manuales se añadieron después.
+
+## Menús cíclicos manuales (RF27) — 13-11-2026
+
+- El alta de menú permite elegir tipo “Cíclico” y capturar la fecha de inicio de referencia, obligatoria para ese tipo. El formulario no envía fecha para diarios ni semanales.
+- El constructor muestra el tamaño del ciclo, permite agregar hasta 28 días (7 en semanal) y editar la fecha de referencia desde “Datos del menú”. Al guardar cambios de estructura se conserva el flujo de versión y recálculo.
+- La lista de menús etiqueta “Cíclico de N días”; los menús asignados del nutriólogo leen `ciclo_dias` del snapshot; las vistas del paciente muestran el tamaño del ciclo y el día actual calculado por el backend. El diálogo de asignación aclara que el día 1 del ciclo se cuenta desde la fecha de asignación.
+- Se regeneraron los tipos desde `openapi.json` (`MenuRespuesta.fecha_inicio`, `ciclo_dias`, `MenuPacienteRespuesta.dia_ciclo_actual`).
+- Verificación: `npx tsc --noEmit`, `npm run lint` y `npm run build` correctos; Playwright/axe → `5 passed`.
+
+## Corrección de validación Instant Insights — 16-11-2026
+
+- La consola de desarrollo mostraba errores de “uncached data during prerendering or a navigation” en las rutas autenticadas. No eran fallos de respuesta (las rutas devolvían 200), sino la validación de Instant Insights de Next.js 16 sobre `fetch(..., { cache: "no-store" })`.
+- Se agregó `export const instant = false` a los layouts de `nutriologo`, `paciente`, `admin` y `perfil`, porque todas esas zonas dependen de sesión y datos personalizados y deben bloquear la navegación hasta tenerlos.
+- Se configuró `experimental.instantInsights.validationLevel = "manual-warning"` para validar solo segmentos con configuración explícita de `instant`, evitando el ruido en todas las navegaciones dinámicas.
+- Verificación: `npx tsc --noEmit`, `npm run lint` y `npm run build` correctos; Playwright/axe → `5 passed`; el log de desarrollo quedó sin errores de prerenderizado dinámico.
+
+## Exportación e impresión del plan (RF30) — 16-11-2026
+
+- Se añadió `components/menus/ExportarPlan`, con enlaces a PDF (`target="_blank"` para imprimir), XLSX y CSV. El PDF usa el mismo plan que el archivo descargado, con unidades y totales.
+- Puntos de acceso: el constructor del menú, la nueva página `/nutriologo/archivos/exportar` (con enlace “Exportar” en la navegación), los menús asignados de un paciente y el detalle del menú del paciente. La exportación de una asignación usa la copia fija que recibió el paciente.
+- Se agregaron las tres rutas de exportación a la allowlist del BFF; el gateway ya conservaba `Content-Disposition` y el cuerpo binario, por lo que la descarga usa la sesión de cookies existente sin lógica adicional en el cliente.
+- Verificación: `npx tsc --noEmit`, `npm run lint` y `npm run build` correctos; Playwright/axe → `29 passed`. Axe cubre `/nutriologo/archivos/exportar` y el flujo real descarga el PDF del nutriólogo y el CSV del paciente a través del BFF. Se corrigió la fecha inicial del estudio de laboratorio para usar la fecha local; con `toISOString()` proponía el día siguiente después de las 18:00 en México y el backend lo rechazaba por futura.
+
+## Importación de menús (RF29) — 17-11-2026
+
+- La página `/nutriologo/archivos/importar` sustituye el marcador de posición: permite descargar plantillas CSV/XLSX, subir el archivo, seguir el estado cada 2 s y revisar el historial con errores por fila o enlaces a los menús creados.
+- Se añadieron `components/importaciones/ImportadorMenus.tsx`, las rutas permitidas del BFF para plantilla e importaciones, los alias de tipos generados y la etiqueta “Importar” en la navegación. `apiCliente` ya no fuerza `Content-Type: application/json` cuando el cuerpo es `FormData`.
+- Verificación: `npx tsc --noEmit`, `npm run lint` y `npm run build` correctos; Playwright/axe → `29 passed` con `/nutriologo/archivos/importar` y las rutas de importación en el gateway. La generación de tipos se hizo desde el `openapi.json` actualizado. Se ajustó la prueba de laboratorio para abrir el estudio por sus notas y no la primera fila de una fecha repetida.
+
+## Asistente de IA supervisado (RF28) — 18-11-2026
+
+- Se añadieron `components/asistente/AsistenteChat.tsx`, `PropuestasAsistente.tsx` y `MemoriaAsistente.tsx`, junto con las páginas `/nutriologo/asistente/chat`, `/propuestas` y `/memoria`; la navegación del nutriólogo incluye las tres.
+- El chat crea y lista conversaciones, envía mensajes y muestra la propuesta con su evaluación de restricciones. Las propuestas se pueden aceptar para crear un menú `borrador` o rechazar con justificación opcional; la UI siempre las presenta como apoyo a la decisión y nunca aplica cambios sola.
+- La memoria permite crear notas por paciente o generales, editarlas y eliminarlas. La interfaz advierte que nombres, correos y teléfonos se sustituyen por marcadores; el backend aplica la anonimización antes de guardar o enviar.
+- Se actualizaron la allowlist del BFF, los alias de tipos generados y la suite axe. `e2e/asistente.spec.ts` verifica el alta de una nota con el nombre del paciente, la presencia de `[paciente]`, la edición y la eliminación.
+- Verificación: `npx tsc --noEmit`, `npm run lint` y `npm run build` correctos; Playwright → `30 passed`, incluidas las tres pantallas del asistente y el CRUD de memoria. La suite se ejecutó con `AUTH_LOGIN_IP_MAX_ATTEMPTS=1000`.

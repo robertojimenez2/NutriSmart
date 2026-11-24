@@ -35,6 +35,7 @@ class AlimentoService:
         *,
         q: str | None,
         grupo: str | None,
+        fuente: str | None,
         alcance: str | None,
         page: int,
         size: int,
@@ -44,6 +45,7 @@ class AlimentoService:
             usuario.rol.value,
             q=q,
             grupo=grupo,
+            fuente=fuente,
             alcance=alcance,
             page=page,
             size=size,
@@ -137,6 +139,13 @@ class AlimentoService:
     ) -> dict[str, dict[str, Any]]:
         return await self.repo.obtener_por_ids(
             alimento_ids, str(usuario.id), usuario.rol.value
+        )
+
+    async def obtener_por_nombres(
+        self, nombres: list[str], usuario: Usuario
+    ) -> list[dict[str, Any]]:
+        return await self.repo.obtener_por_nombres(
+            nombres, str(usuario.id), usuario.rol.value
         )
 
     async def _auditar_global(

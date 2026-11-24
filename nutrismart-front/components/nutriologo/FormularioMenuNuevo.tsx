@@ -8,13 +8,21 @@ import { apiCliente } from "@/lib/api/cliente";
 import { mensajeDeError } from "@/lib/api/errores";
 import type { Alimento, Menu, Pagina } from "@/lib/api/tipos";
 
+import { SelectorFuente, type FuenteAlimento } from "./SelectorFuente";
+
 export function FormularioMenuNuevo() {
   const router = useRouter();
   const aviso = useRef<HTMLDivElement>(null);
   const [nombre, setNombre] = useState("");
   const [descripcion, setDescripcion] = useState("");
-  const [tipo, setTipo] = useState<"diario" | "semanal">("diario");
+  const [tipo, setTipo] = useState<"diario" | "semanal" | "ciclico">(
+    "diario",
+  );
+  const [fechaInicio, setFechaInicio] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
   const [busqueda, setBusqueda] = useState("");
+  const [fuente, setFuente] = useState<FuenteAlimento | null>(null);
   const [resultados, setResultados] = useState<Alimento[]>([]);
   const [alimento, setAlimento] = useState<Alimento | null>(null);
   const [peso, setPeso] = useState("100");
@@ -27,8 +35,10 @@ export function FormularioMenuNuevo() {
     setBuscando(true);
     setError(null);
     try {
+      const consulta = new URLSearchParams({ q: busqueda, size: "6" });
+      if (fuente) consulta.set("fuente", fuente);
       const datos = await apiCliente<Pagina<Alimento>>(
-        `/api/v1/alimentos?q=${encodeURIComponent(busqueda)}&size=6` as never,
+        `/api/v1/alimentos?${consulta}` as never,
       );
       setResultados(datos.items);
       if (datos.items.length === 0) {
@@ -59,6 +69,7 @@ export function FormularioMenuNuevo() {
           nombre,
           descripcion: descripcion || null,
           tipo,
+          fecha_inicio: tipo === "ciclico" ? fechaInicio : undefined,
           estructura: {
             dias: [
               {
@@ -114,12 +125,28 @@ export function FormularioMenuNuevo() {
         <select
           className="selector"
           value={tipo}
-          onChange={(evento) => setTipo(evento.target.value as "diario" | "semanal")}
+          onChange={(evento) =>
+            setTipo(
+              evento.target.value as "diario" | "semanal" | "ciclico",
+            )
+          }
         >
           <option value="diario">Diario</option>
           <option value="semanal">Semanal</option>
+          <option value="ciclico">Cíclico</option>
         </select>
       </label>
+      {tipo === "ciclico" ? (
+        <Campo
+          id="menu-fecha-inicio-referencia"
+          etiqueta="Fecha de inicio del ciclo"
+          type="date"
+          value={fechaInicio}
+          onChange={(evento) => setFechaInicio(evento.target.value)}
+          ayuda="Referencia del día 1 del patrón. Podrás cambiar la fecha después."
+          requerido
+        />
+      ) : null}
 
       <fieldset className="formulario">
         <legend className="campo__etiqueta">Primer ingrediente</legend>
@@ -127,6 +154,15 @@ export function FormularioMenuNuevo() {
           El menú necesita al menos un platillo con un ingrediente para poder
           crearse. Puedes buscar en el catálogo o en tus alimentos propios.
         </p>
+        <SelectorFuente
+          valor={fuente}
+          etiqueta="Buscar en"
+          onCambiar={(nueva) => {
+            setFuente(nueva);
+            setResultados([]);
+            setAlimento(null);
+          }}
+        />
         <div className="formulario__acciones">
           <label className="campo">
             <span className="campo__etiqueta">Buscar alimento</span>

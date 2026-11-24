@@ -87,10 +87,38 @@ const reglas: Regla[] = [
     metodo: "GET",
     patron: new RegExp(`^/api/v1/pacientes/me/menus/${ID}$`),
   },
+  {
+    metodo: "GET",
+    patron: new RegExp(`^/api/v1/pacientes/me/menus/${ID}/exportar$`),
+  },
   { metodo: "GET", patron: new RegExp(`^/api/v1/pacientes/${ID}$`) },
   { metodo: "PATCH", patron: new RegExp(`^/api/v1/pacientes/${ID}$`) },
   { metodo: "DELETE", patron: new RegExp(`^/api/v1/pacientes/${ID}$`) },
   { metodo: "GET", patron: new RegExp(`^/api/v1/pacientes/${ID}/menus$`) },
+  {
+    metodo: "GET",
+    patron: new RegExp(`^/api/v1/pacientes/${ID}/menus/${ID}/exportar$`),
+  },
+  {
+    metodo: "GET",
+    patron: new RegExp(`^/api/v1/pacientes/${ID}/evolucion$`),
+  },
+  {
+    metodo: "GET",
+    patron: new RegExp(`^/api/v1/pacientes/${ID}/restricciones$`),
+  },
+  {
+    metodo: "POST",
+    patron: new RegExp(`^/api/v1/pacientes/${ID}/restricciones$`),
+  },
+  {
+    metodo: "PATCH",
+    patron: new RegExp(`^/api/v1/pacientes/${ID}/restricciones/${ID}$`),
+  },
+  {
+    metodo: "DELETE",
+    patron: new RegExp(`^/api/v1/pacientes/${ID}/restricciones/${ID}$`),
+  },
   {
     metodo: "GET",
     patron: new RegExp(`^/api/v1/pacientes/${ID}/antropometria$`),
@@ -137,9 +165,20 @@ const reglas: Regla[] = [
   { metodo: "PATCH", patron: new RegExp(`^/api/v1/alimentos/${ID}$`) },
   { metodo: "DELETE", patron: new RegExp(`^/api/v1/alimentos/${ID}$`) },
 
+  { metodo: "GET", patron: /^\/api\/v1\/comidas$/ },
+  { metodo: "POST", patron: /^\/api\/v1\/comidas$/ },
+  { metodo: "GET", patron: new RegExp(`^/api/v1/comidas/${ID}$`) },
+  { metodo: "PATCH", patron: new RegExp(`^/api/v1/comidas/${ID}$`) },
+  { metodo: "DELETE", patron: new RegExp(`^/api/v1/comidas/${ID}$`) },
+
   { metodo: "GET", patron: /^\/api\/v1\/menus$/ },
   { metodo: "POST", patron: /^\/api\/v1\/menus$/ },
+  { metodo: "POST", patron: /^\/api\/v1\/menus\/generar$/ },
   { metodo: "GET", patron: new RegExp(`^/api/v1/menus/${ID}$`) },
+  {
+    metodo: "GET",
+    patron: new RegExp(`^/api/v1/menus/${ID}/exportar$`),
+  },
   { metodo: "PATCH", patron: new RegExp(`^/api/v1/menus/${ID}$`) },
   { metodo: "DELETE", patron: new RegExp(`^/api/v1/menus/${ID}$`) },
   { metodo: "POST", patron: new RegExp(`^/api/v1/menus/${ID}/comidas$`) },
@@ -153,9 +192,53 @@ const reglas: Regla[] = [
   },
   { metodo: "POST", patron: new RegExp(`^/api/v1/menus/${ID}/calcular$`) },
   { metodo: "PATCH", patron: new RegExp(`^/api/v1/menus/${ID}/ajustes$`) },
+  { metodo: "POST", patron: new RegExp(`^/api/v1/menus/${ID}/evaluar$`) },
   { metodo: "POST", patron: new RegExp(`^/api/v1/menus/${ID}/asignar$`) },
 
+  { metodo: "GET", patron: /^\/api\/v1\/importaciones\/plantilla$/ },
+  { metodo: "GET", patron: /^\/api\/v1\/importaciones$/ },
+  { metodo: "POST", patron: /^\/api\/v1\/importaciones$/ },
+  { metodo: "GET", patron: new RegExp(`^/api/v1/importaciones/${ID}$`) },
+
   { metodo: "POST", patron: /^\/api\/v1\/calculos\/preview$/ },
+
+  { metodo: "GET", patron: /^\/api\/v1\/asistente\/conversaciones$/ },
+  { metodo: "POST", patron: /^\/api\/v1\/asistente\/conversaciones$/ },
+  {
+    metodo: "GET",
+    patron: new RegExp(`^/api/v1/asistente/conversaciones/${ID}$`),
+  },
+  {
+    metodo: "DELETE",
+    patron: new RegExp(`^/api/v1/asistente/conversaciones/${ID}$`),
+  },
+  {
+    metodo: "POST",
+    patron: new RegExp(
+      `^/api/v1/asistente/conversaciones/${ID}/mensajes$`,
+    ),
+  },
+  { metodo: "GET", patron: /^\/api\/v1\/asistente\/propuestas$/ },
+  {
+    metodo: "GET",
+    patron: new RegExp(`^/api/v1/asistente/propuestas/${ID}$`),
+  },
+  {
+    metodo: "POST",
+    patron: new RegExp(
+      `^/api/v1/asistente/propuestas/${ID}/(aceptar|rechazar)$`,
+    ),
+  },
+  { metodo: "GET", patron: /^\/api\/v1\/asistente\/memoria$/ },
+  { metodo: "POST", patron: /^\/api\/v1\/asistente\/memoria$/ },
+  {
+    metodo: "PUT",
+    patron: new RegExp(`^/api/v1/asistente/memoria/${ID}$`),
+  },
+  {
+    metodo: "DELETE",
+    patron: new RegExp(`^/api/v1/asistente/memoria/${ID}$`),
+  },
 ];
 
 export function rutaBffPermitida(metodo: string, ruta: string): boolean {

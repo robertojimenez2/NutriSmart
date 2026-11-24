@@ -13,6 +13,7 @@ export function FormularioLogin() {
   const router = useRouter();
   const parametros = useSearchParams();
   const redirigir = destinoSeguro(parametros.get("redirigir"));
+  const sesionExpirada = parametros.get("motivo") === "sesion-expirada";
   const aviso = useRef<HTMLDivElement>(null);
   const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
@@ -55,6 +56,11 @@ export function FormularioLogin() {
 
   return (
     <form className="acceso__formulario" onSubmit={enviar}>
+      {sesionExpirada ? (
+        <Aviso tono="info" titulo="Sesión finalizada">
+          Tu sesión terminó después de cuatro horas. Inicia sesión para continuar.
+        </Aviso>
+      ) : null}
       <Campo
         id="login-correo"
         etiqueta="Correo electrónico"

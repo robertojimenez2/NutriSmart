@@ -45,7 +45,11 @@ export default async function InicioPacientePage() {
               {menus.items.map((menu) => (
                 <li key={menu.id}>
                   <Link href={`/paciente/mis-menus/${menu.id}`}>{menu.nombre}</Link>
-                  <span className="t-pequeno">Desde {menu.fecha_inicio}</span>
+                  <span className="t-pequeno">
+                    {menu.tipo === "ciclico" && menu.ciclo_dias
+                      ? `Cíclico de ${menu.ciclo_dias} días · desde ${menu.fecha_inicio}`
+                      : `Desde ${menu.fecha_inicio}`}
+                  </span>
                 </li>
               ))}
             </ul>

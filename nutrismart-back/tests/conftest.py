@@ -210,10 +210,14 @@ async def pg_mongo_client(
     pg_client: AsyncClient, mongo_db
 ) -> AsyncGenerator[AsyncClient, None]:
     """Cliente HTTP conectado a PostgreSQL y a MongoDB reales y efímeros."""
+    from nutrismart_back.scripts.configurar_asistente import (
+        configurar_colecciones_asistente,
+    )
     from nutrismart_back.scripts.crear_coleccion_alimentos import configurar_coleccion
 
     app.dependency_overrides[get_mongo_database] = lambda: mongo_db
     await configurar_coleccion(mongo_db)
+    await configurar_colecciones_asistente(mongo_db)
     yield pg_client
     app.dependency_overrides.pop(get_mongo_database, None)
 

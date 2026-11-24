@@ -3,8 +3,6 @@ const PREFIJO_COOKIE = process.env.NODE_ENV === "production" ? "__Host-" : "";
 export const ACCESS_COOKIE = `${PREFIJO_COOKIE}ns_access`;
 export const REFRESH_COOKIE = `${PREFIJO_COOKIE}ns_refresh`;
 
-export const REFRESH_MAX_AGE = 60 * 60 * 24 * 7;
-
 export type Rol = "nutriologo" | "paciente" | "admin";
 
 export const INICIO_POR_ROL: Record<Rol, string> = {

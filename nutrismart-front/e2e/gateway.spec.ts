@@ -17,6 +17,22 @@ test("el BFF rechaza rutas fuera de la allowlist y las rutas privadas de sesión
   }
 });
 
+test("el BFF permite exportación e importación sin inventar respuestas", async ({
+  request,
+}) => {
+  for (const ruta of [
+    "/api/gateway/api/v1/menus/00000000-0000-0000-0000-000000000001/exportar?formato=pdf",
+    "/api/gateway/api/v1/importaciones/plantilla?formato=csv",
+    "/api/gateway/api/v1/importaciones/00000000-0000-0000-0000-000000000001",
+    "/api/gateway/api/v1/asistente/conversaciones",
+    "/api/gateway/api/v1/asistente/propuestas",
+    "/api/gateway/api/v1/asistente/memoria",
+  ]) {
+    const respuesta = await request.get(ruta);
+    expect(respuesta.status(), ruta).not.toBe(404);
+  }
+});
+
 test("el BFF rechaza un origen que no coincide con el sitio", async ({
   request,
 }) => {

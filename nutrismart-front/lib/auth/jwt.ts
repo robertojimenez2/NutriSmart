@@ -6,6 +6,7 @@ export type TokenSesion = {
   tipo?: string;
   iat?: number;
   exp: number;
+  sesion_exp?: number;
 };
 
 function base64UrlADecimal(parte: string): string {
@@ -22,7 +23,9 @@ export function decodificarToken(token: string): TokenSesion | null {
     if (
       typeof datos.sub !== "string" ||
       typeof datos.rol !== "string" ||
-      typeof datos.exp !== "number"
+      typeof datos.exp !== "number" ||
+      (datos.sesion_exp !== undefined &&
+        typeof datos.sesion_exp !== "number")
     ) {
       return null;
     }
@@ -37,10 +40,4 @@ export function tokenVigente(token: string, margenSegundos = 0): boolean {
   const datos = decodificarToken(token);
   if (!datos) return false;
   return datos.exp * 1000 > Date.now() + margenSegundos * 1000;
-}
-
-export function segundosHastaExpiracion(expiraEn: string): number {
-  const fecha = new Date(expiraEn).getTime();
-  if (Number.isNaN(fecha)) return 60;
-  return Math.max(1, Math.floor((fecha - Date.now()) / 1000));
 }

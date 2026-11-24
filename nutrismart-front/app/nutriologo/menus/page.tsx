@@ -4,6 +4,14 @@ import { Aviso, InsigniaEstado } from "@/components/ui";
 import { apiServidor } from "@/lib/api/servidor";
 import type { Menu, Pagina } from "@/lib/api/tipos";
 
+function etiquetaTipo(menu: Menu): string {
+  if (menu.tipo === "ciclico") {
+    const dias = menu.ciclo_dias ?? menu.estructura.dias.length;
+    return `Cíclico de ${dias} días`;
+  }
+  return menu.tipo === "semanal" ? "Semanal" : "Diario";
+}
+
 export default async function MenusPage({
   searchParams,
 }: {
@@ -12,7 +20,7 @@ export default async function MenusPage({
   const { page } = await searchParams;
   const actual = Math.max(1, Number(page) || 1);
   const datos = await apiServidor<Pagina<Menu>>(
-    `/api/v1/menus?page=${actual}&size=12` as never,
+    `/api/v1/menus?page=${actual}&size=10` as never,
   );
   const paginas = Math.max(1, Math.ceil(datos.total / 12));
 
@@ -23,9 +31,17 @@ export default async function MenusPage({
           <p className="t-micro">Planeación</p>
           <h1 className="t-h1">Menús</h1>
         </div>
-        <Link className="boton" href="/nutriologo/menus/nuevo">
-          Nuevo menú
-        </Link>
+        <div className="formulario__acciones">
+          <Link className="boton" href="/nutriologo/menus/generar">
+            Generar menú
+          </Link>
+          <Link
+            className="boton boton--secundario"
+            href="/nutriologo/menus/nuevo"
+          >
+            Nuevo menú
+          </Link>
+        </div>
       </div>
 
       {datos.items.length === 0 ? (
@@ -46,7 +62,7 @@ export default async function MenusPage({
                   <InsigniaEstado estado={menu.estado} />
                 </div>
                 <p className="t-pequeno">
-                  {menu.tipo} · versión {menu.version}
+                  {etiquetaTipo(menu)} · versión {menu.version}
                 </p>
               </div>
               <div className="panel__cuerpo">
@@ -68,13 +84,21 @@ export default async function MenusPage({
       {paginas > 1 ? (
         <nav className="paginacion" aria-label="Paginación">
           {actual > 1 ? (
-            <Link className="boton boton--terciario" href={`?page=${actual - 1}`}>
+            <Link
+              className="boton boton--terciario"
+              href={`?page=${actual - 1}`}
+            >
               Anterior
             </Link>
           ) : null}
-          <span className="t-pequeno">Página {actual} de {paginas}</span>
+          <span className="t-pequeno">
+            Página {actual} de {paginas}
+          </span>
           {actual < paginas ? (
-            <Link className="boton boton--terciario" href={`?page=${actual + 1}`}>
+            <Link
+              className="boton boton--terciario"
+              href={`?page=${actual + 1}`}
+            >
               Siguiente
             </Link>
           ) : null}

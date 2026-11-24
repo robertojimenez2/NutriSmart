@@ -27,15 +27,24 @@ def verify_password(contrasena: str, hash_guardado: str) -> bool:
         return False
 
 
-def create_access_token(subject: str, rol: str) -> str:
+def create_access_token(
+    subject: str,
+    rol: str,
+    *,
+    sesion_expira_en: datetime | None = None,
+) -> str:
     ahora = datetime.now(timezone.utc)
-    expira = ahora + timedelta(minutes=settings.jwt_access_minutes)
+    fin_sesion = sesion_expira_en or (
+        ahora + timedelta(hours=settings.jwt_session_hours)
+    )
+    expira = min(ahora + timedelta(minutes=settings.jwt_access_minutes), fin_sesion)
     payload = {
         "sub": subject,
         "rol": rol,
         "tipo": TIPO_ACCESO,
         "iat": int(ahora.timestamp()),
         "exp": int(expira.timestamp()),
+        "sesion_exp": int(fin_sesion.timestamp()),
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=ALGORITMO)
 
@@ -60,4 +69,4 @@ def hash_token(token: str) -> str:
 
 
 def expiracion_refresh() -> datetime:
-    return datetime.now(timezone.utc) + timedelta(days=settings.jwt_refresh_days)
+    return datetime.now(timezone.utc) + timedelta(hours=settings.jwt_session_hours)

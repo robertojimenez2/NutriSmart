@@ -43,6 +43,7 @@ class AlimentoRepository:
         *,
         q: str | None,
         grupo: str | None,
+        fuente: str | None,
         alcance: str | None,
         page: int,
         size: int,
@@ -57,6 +58,10 @@ class AlimentoRepository:
             filtro["propietario_id"] = usuario_id
         if grupo:
             filtro["grupo_smae"] = grupo
+        if fuente:
+            filtro["fuente.tipo"] = (
+                {"$in": ["usda", "usda_fndds"]} if fuente == "usda" else fuente
+            )
         if q:
             filtro["$text"] = {"$search": q}
 
@@ -168,6 +173,22 @@ class AlimentoRepository:
         )
         if resultado.matched_count == 0:
             raise NoEncontrado("Alimento no encontrado")
+
+    async def obtener_por_nombres(
+        self, nombres: list[str], usuario_id: str, rol: str
+    ) -> list[dict[str, Any]]:
+        if not nombres:
+            return []
+        filtro = {
+            "nombre": {"$in": list(dict.fromkeys(nombres))},
+            "estado": "activo",
+            **self._filtro_acceso(usuario_id, rol),
+        }
+        return await (
+            self.collection.find(filtro)
+            .collation({"locale": "es", "strength": 2})
+            .to_list(length=len(nombres) * 10)
+        )
 
     async def obtener_por_ids(
         self, alimento_ids: list[str], usuario_id: str, rol: str

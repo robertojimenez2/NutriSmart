@@ -100,6 +100,37 @@ class LaboratorioRepository(RepositoryBase):
             )
         return consulta
 
+    async def listar_evolucion(
+        self,
+        paciente_id: uuid.UUID,
+        *,
+        desde=None,
+        hasta=None,
+        limite: int = 500,
+    ) -> list[Laboratorio]:
+        """Estudios recientes con sus resultados y analitos, para la gráfica (RF26)."""
+        consulta = (
+            select(Laboratorio)
+            .options(
+                selectinload(Laboratorio.resultados).selectinload(
+                    ResultadoLaboratorio.analito
+                )
+            )
+            .where(
+                Laboratorio.paciente_id == paciente_id,
+                Laboratorio.eliminado_en.is_(None),
+            )
+        )
+        if desde is not None:
+            consulta = consulta.where(Laboratorio.fecha >= desde)
+        if hasta is not None:
+            consulta = consulta.where(Laboratorio.fecha <= hasta)
+        consulta = consulta.order_by(
+            Laboratorio.fecha.desc(), Laboratorio.creado_en.desc()
+        ).limit(limite)
+        resultado = await self.session.execute(consulta)
+        return list(resultado.scalars().all())
+
     async def crear(self, laboratorio: Laboratorio) -> Laboratorio:
         self.session.add(laboratorio)
         await self.session.flush()

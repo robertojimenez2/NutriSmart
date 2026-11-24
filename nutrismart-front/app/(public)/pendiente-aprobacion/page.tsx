@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { BarraSesion } from "@/components/sesion/BarraSesion";
 import { Aviso } from "@/components/ui";
 import { INICIO_POR_ROL } from "@/lib/auth/constantes";
-import { obtenerSesion } from "@/lib/auth/session";
+import {
+  obtenerExpiracionSesion,
+  obtenerSesion,
+} from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Estado de tu cuenta",
@@ -14,6 +17,7 @@ export const metadata: Metadata = {
 export default async function PendienteAprobacionPage() {
   const { usuario, inactiva } = await obtenerSesion();
   if (!usuario) redirect("/login");
+  const expiraSesion = await obtenerExpiracionSesion();
 
   if (!inactiva && usuario.estado === "activo") {
     redirect(INICIO_POR_ROL[usuario.rol] ?? "/");
@@ -47,7 +51,7 @@ export default async function PendienteAprobacionPage() {
 
   return (
     <div className="zona">
-      <BarraSesion usuario={usuario} />
+      <BarraSesion usuario={usuario} expiraSesion={expiraSesion} />
       <main className="estado-pagina">
         <p className="t-micro">Cuenta</p>
         <h1 className="t-h1">{contenido.titulo}</h1>

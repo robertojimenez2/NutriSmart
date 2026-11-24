@@ -4,6 +4,15 @@ import { Aviso } from "@/components/ui";
 import { apiServidor } from "@/lib/api/servidor";
 import type { MenuPaciente, Pagina } from "@/lib/api/tipos";
 
+function etiquetaTipo(menu: MenuPaciente): string {
+  if (menu.tipo !== "ciclico") return menu.tipo;
+  const ciclo = menu.ciclo_dias ? ` de ${menu.ciclo_dias} días` : "";
+  const actual = menu.dia_ciclo_actual
+    ? ` · día ${menu.dia_ciclo_actual} del ciclo`
+    : "";
+  return `Cíclico${ciclo}${actual}`;
+}
+
 export default async function MisMenusPage({
   searchParams,
 }: {
@@ -35,7 +44,9 @@ export default async function MisMenusPage({
             <Link className="panel panel--enlace" href={`/paciente/mis-menus/${menu.id}`} key={menu.id}>
               <div className="panel__cabecera">
                 <h2 className="t-h2">{menu.nombre}</h2>
-                <p className="t-pequeno">{menu.tipo} · desde {menu.fecha_inicio}</p>
+                <p className="t-pequeno">
+                  {etiquetaTipo(menu)} · desde {menu.fecha_inicio}
+                </p>
               </div>
               <div className="panel__cuerpo">
                 <p className="t-pequeno">Asignado el {new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(menu.asignado_en))}</p>
