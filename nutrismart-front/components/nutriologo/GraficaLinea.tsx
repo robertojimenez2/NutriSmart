@@ -1,3 +1,5 @@
+import { formatearNumero } from "@/lib/formato";
+
 export type PuntoGrafica = {
   fecha: string;
   valor: number;
@@ -31,15 +33,8 @@ function fechaCorta(fecha: string): string {
   }).format(new Date(`${fecha.slice(0, 10)}T12:00:00Z`));
 }
 
-function formatear(valor: number, decimales: number): string {
-  return new Intl.NumberFormat("es-MX", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: decimales,
-  }).format(valor);
-}
-
-function conSigno(valor: number, decimales: number): string {
-  const texto = formatear(Math.abs(valor), decimales);
+function conSigno(valor: number): string {
+  const texto = formatearNumero(Math.abs(valor));
   if (valor > 0) return `+${texto}`;
   if (valor < 0) return `−${texto}`;
   return texto;
@@ -51,7 +46,6 @@ export function GraficaLinea({
   puntos,
   referenciaMin = null,
   referenciaMax = null,
-  decimales = 1,
 }: Props) {
   if (puntos.length === 0) return null;
 
@@ -113,12 +107,12 @@ export function GraficaLinea({
 
       <p className="grafica__resumen">
         <span className="grafica__valor num">
-          {formatear(ultimo.valor, decimales)}
+          {formatearNumero(ultimo.valor)}
           <span className="t-micro"> {unidad}</span>
         </span>
         {delta !== null ? (
           <span className="t-pequeno grafica__delta">
-            {conSigno(delta, decimales)} desde el registro anterior
+            {conSigno(delta)} desde el registro anterior
           </span>
         ) : (
           <span className="t-pequeno grafica__delta">Primer registro</span>
@@ -127,9 +121,9 @@ export function GraficaLinea({
 
       <div className="grafica__area">
         <div className="grafica__eje-y" aria-hidden="true">
-          <span>{formatear(yMax, decimales)}</span>
-          <span>{formatear((yMin + yMax) / 2, decimales)}</span>
-          <span>{formatear(yMin, decimales)}</span>
+          <span>{formatearNumero(yMax)}</span>
+          <span>{formatearNumero((yMin + yMax) / 2)}</span>
+          <span>{formatearNumero(yMin)}</span>
         </div>
         <div className="grafica__lienzo">
           <svg
@@ -201,8 +195,8 @@ export function GraficaLinea({
       {referenciaMin !== null || referenciaMax !== null ? (
         <p className="t-micro grafica__nota">
           Rango de referencia:{" "}
-          {referenciaMin !== null ? formatear(referenciaMin, decimales) : "sin mínimo"}{" "}
-          a {referenciaMax !== null ? formatear(referenciaMax, decimales) : "sin máximo"}{" "}
+          {referenciaMin !== null ? formatearNumero(referenciaMin) : "sin mínimo"}{" "}
+          a {referenciaMax !== null ? formatearNumero(referenciaMax) : "sin máximo"}{" "}
           {unidad}. Los puntos en rojo quedan fuera de ese rango.
         </p>
       ) : null}
@@ -227,7 +221,7 @@ export function GraficaLinea({
                 <tr key={`${punto.fecha}-tabla-${indice}`}>
                   <th scope="row">{punto.fecha}</th>
                   <td className="num">
-                    {formatear(punto.valor, decimales)} {unidad}
+                    {formatearNumero(punto.valor)} {unidad}
                   </td>
                 </tr>
               ))}

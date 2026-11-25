@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { mensajeDeError } from "@/lib/api/errores";
+import { formatearDato, formatearNumero } from "@/lib/formato";
 import type {
   EstadoPropuesta,
   Paciente,
@@ -56,10 +57,6 @@ function resumen(propuesta: Propuesta): PropuestaResumen {
     actualizado_en: propuesta.actualizado_en,
     decidido_en: propuesta.decidido_en,
   };
-}
-
-function numero(valor: unknown): number | null {
-  return typeof valor === "number" ? valor : null;
 }
 
 export function PropuestasAsistente({
@@ -271,8 +268,8 @@ export function PropuestasAsistente({
                   <dd>{detalle.menu.nombre}</dd>
                   <dt>Energía</dt>
                   <dd>
-                    {numero(detalle.totales?.energia_kcal) !== null
-                      ? `${Math.round(numero(detalle.totales?.energia_kcal) ?? 0)} kcal`
+                    {typeof detalle.totales?.energia_kcal === "number"
+                      ? `${formatearNumero(detalle.totales.energia_kcal)} kcal`
                       : "Sin cálculo"}
                   </dd>
                 </dl>
@@ -339,7 +336,7 @@ export function PropuestasAsistente({
                                 <ul>
                                   {platillo.ingredientes.map((ingrediente) => (
                                     <li className="t-pequeno" key={ingrediente.alimento_id}>
-                                      {ingrediente.nombre} · {ingrediente.peso_g} g
+                                      {ingrediente.nombre} · {formatearDato(ingrediente.peso_g, "g")}
                                     </li>
                                   ))}
                                 </ul>

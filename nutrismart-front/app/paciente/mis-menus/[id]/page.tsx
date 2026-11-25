@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ExportarPlan } from "@/components/menus/ExportarPlan";
 import { Aviso } from "@/components/ui";
 import { apiServidor } from "@/lib/api/servidor";
+import { formatearDato, formatearValor } from "@/lib/formato";
 import type { components } from "@/types/api";
 import type { MenuPaciente } from "@/lib/api/tipos";
 
@@ -102,9 +103,7 @@ export default async function MenuPacienteDetallePage({
                 <div className="dato" key={clave}>
                   <dt>{etiquetas[clave] ?? clave}</dt>
                   <dd>
-                    {valor === null || valor === undefined
-                      ? "Sin dato"
-                      : String(valor)}
+                    {formatearValor(valor)}
                   </dd>
                 </div>
               ))}
@@ -144,7 +143,7 @@ export default async function MenuPacienteDetallePage({
                                   {platillo.ingredientes
                                     .map(
                                       (ingrediente) =>
-                                        `${ingrediente.nombre} (${ingrediente.peso_g} g)`,
+                                        `${ingrediente.nombre} (${formatearDato(ingrediente.peso_g, "g")})`,
                                     )
                                     .join(", ")}
                                 </span>

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { ErrorApi, mensajeDeError } from "@/lib/api/errores";
+import { formatearNumero, formatearValor } from "@/lib/formato";
 import type {
   Alimento,
   ComidaGuardada,
@@ -81,17 +82,6 @@ const NUTRIMENTOS_AJUSTE = [
 
 function clonar(menu: Menu): Estructura {
   return structuredClone(menu.estructura);
-}
-
-function formatear(valor: number, decimales = 0): string {
-  return new Intl.NumberFormat("es-MX", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  }).format(valor);
-}
-
-function decimalesDe(clave: string): number {
-  return clave.endsWith("_g") ? 1 : 0;
 }
 
 function fecha(valor: string | null): string {
@@ -1090,7 +1080,7 @@ export function ConstructorMenu({
             "Sin dato"
           ) : (
             <>
-              {formatear(valor, decimalesDe(clave))} {UNIDADES[clave]}
+              {formatearNumero(valor)} {UNIDADES[clave]}
               {incompleto ? " o más" : ""}
             </>
           )}
@@ -1319,7 +1309,7 @@ export function ConstructorMenu({
                                 ? "Sin alimentos"
                                 : energia === null
                                   ? "Sin dato"
-                                  : `${formatear(energia)} kcal`}
+                                  : `${formatearNumero(energia)} kcal`}
                             </span>
                             <details className="menu-opciones">
                               <summary
@@ -1459,10 +1449,7 @@ export function ConstructorMenu({
                                           "sodio_mg",
                                           alimentos,
                                         );
-                                        const dato = (
-                                          valor: number | null,
-                                          decimales: number,
-                                        ) =>
+                                        const dato = (valor: number | null) =>
                                           valor === null ? (
                                             <span
                                               className="menu-dato-faltante"
@@ -1471,7 +1458,7 @@ export function ConstructorMenu({
                                               Sin dato
                                             </span>
                                           ) : (
-                                            formatear(valor, decimales)
+                                            formatearNumero(valor)
                                           );
                                         return (
                                           <tr
@@ -1528,19 +1515,19 @@ export function ConstructorMenu({
                                               </label>
                                             </td>
                                             <td className="menu-num">
-                                              {dato(energiaFila, 0)}
+                                              {dato(energiaFila)}
                                             </td>
                                             <td className="menu-num">
-                                              {dato(proteinaFila, 1)}
+                                              {dato(proteinaFila)}
                                             </td>
                                             <td className="menu-num">
-                                              {dato(potasioFila, 0)}
+                                              {dato(potasioFila)}
                                             </td>
                                             <td className="menu-num">
-                                              {dato(fosforoFila, 0)}
+                                              {dato(fosforoFila)}
                                             </td>
                                             <td className="menu-num">
-                                              {dato(sodioFila, 0)}
+                                              {dato(sodioFila)}
                                             </td>
                                             <td className="menu-fila__acciones">
                                               <button
@@ -1701,17 +1688,17 @@ export function ConstructorMenu({
                                         {energiaOpcion === null ||
                                         energiaOpcion === undefined
                                           ? "Sin dato"
-                                          : `${formatear(energiaOpcion)} kcal`}{" "}
+                                          : `${formatearNumero(energiaOpcion)} kcal`}{" "}
                                         · K{" "}
                                         {potasioOpcion === null ||
                                         potasioOpcion === undefined
                                           ? "Sin dato"
-                                          : `${formatear(potasioOpcion)} mg`}{" "}
+                                          : `${formatearNumero(potasioOpcion)} mg`}{" "}
                                         · P{" "}
                                         {fosforoOpcion === null ||
                                         fosforoOpcion === undefined
                                           ? "Sin dato"
-                                          : `${formatear(fosforoOpcion)} mg`}{" "}
+                                          : `${formatearNumero(fosforoOpcion)} mg`}{" "}
                                         · {fuenteDe(alimento) ?? "Sin fuente"}
                                       </span>
                                     </li>
@@ -1796,7 +1783,7 @@ export function ConstructorMenu({
             <span className="menu-etiqueta__energia-valor">
               {energiaTotal === null || energiaTotal === undefined
                 ? "Sin dato"
-                : formatear(energiaTotal)}
+                : formatearNumero(energiaTotal)}
               {energiaTotal === null || energiaTotal === undefined ? null : (
                 <span className="menu-etiqueta__unidad">kcal</span>
               )}
@@ -1818,7 +1805,7 @@ export function ConstructorMenu({
                 {previewVisible?.totales.lipidos_g === null ||
                 previewVisible?.totales.lipidos_g === undefined
                   ? "Sin dato"
-                  : `${formatear(previewVisible.totales.lipidos_g, 1)} g`}
+                  : `${formatearNumero(previewVisible.totales.lipidos_g)} g`}
               </span>
             </div>
             <div className="menu-etiqueta__fila">
@@ -1827,9 +1814,8 @@ export function ConstructorMenu({
                 {previewVisible?.totales.hidratos_carbono_g === null ||
                 previewVisible?.totales.hidratos_carbono_g === undefined
                   ? "Sin dato"
-                  : `${formatear(
+                  : `${formatearNumero(
                       previewVisible.totales.hidratos_carbono_g,
-                      1,
                     )} g`}
               </span>
             </div>
@@ -2027,7 +2013,7 @@ export function ConstructorMenu({
                         {ETIQUETAS[String(item.nutrimento)] ??
                           String(item.nutrimento)}
                         {": "}
-                        {String(item.valor_nuevo)}
+                        {formatearValor(item.valor_nuevo)}
                         {item.vigente ? " (vigente)" : " (histórico)"}
                       </span>
                       <span className="t-pequeno">

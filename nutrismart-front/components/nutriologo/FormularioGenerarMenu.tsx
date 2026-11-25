@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { mensajeDeError } from "@/lib/api/errores";
+import { formatearNumero } from "@/lib/formato";
 import type {
   Alimento,
   MenuGenerado,
@@ -39,13 +40,6 @@ const FILAS_OBJETIVO = [
     decimales: 1,
   },
 ] as const;
-
-function formatear(valor: number, decimales = 0): string {
-  return new Intl.NumberFormat("es-MX", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  }).format(valor);
-}
 
 function numeroONulo(valor: string): number | null {
   return valor.trim() === "" ? null : Number(valor);
@@ -381,7 +375,7 @@ export function FormularioGenerarMenu({ pacientes }: { pacientes: Paciente[] }) 
               Agregar comida
             </Boton>
             <p className="t-pequeno" aria-live="polite">
-              Total: {formatear(sumaPorcentajes, 1)}%
+              Total: {formatearNumero(sumaPorcentajes)}%
             </p>
           </div>
         </fieldset>
@@ -435,7 +429,7 @@ export function FormularioGenerarMenu({ pacientes }: { pacientes: Paciente[] }) 
                         (
                         {energia === null || energia === undefined
                           ? "Sin dato"
-                          : `${formatear(energia)} kcal`}
+                          : `${formatearNumero(energia)} kcal`}
                         /100 g)
                       </span>
                     </span>
@@ -589,10 +583,7 @@ export function FormularioGenerarMenu({ pacientes }: { pacientes: Paciente[] }) 
                     />{" "}
                     <span className="t-pequeno">
                       de{" "}
-                      {formatear(
-                        resultado.objetivo[fila.clave] ?? 0,
-                        fila.decimales,
-                      )}{" "}
+                      {formatearNumero(resultado.objetivo[fila.clave] ?? 0)}{" "}
                       {fila.unidad}
                     </span>
                   </dd>

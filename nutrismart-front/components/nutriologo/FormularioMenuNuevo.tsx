@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Aviso, Boton, Campo, CampoArea } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { mensajeDeError } from "@/lib/api/errores";
+import { formatearDato } from "@/lib/formato";
 import type { Alimento, Menu, Pagina } from "@/lib/api/tipos";
 
 import { SelectorFuente, type FuenteAlimento } from "./SelectorFuente";
@@ -184,7 +185,7 @@ export function FormularioMenuNuevo() {
                 <span>
                   {opcion.nombre}{" "}
                   <span className="t-pequeno">
-                    ({opcion.macronutrientes.energia_kcal ?? "Sin dato"} kcal/100 g)
+                    ({formatearDato(opcion.macronutrientes.energia_kcal, "kcal/100 g")})
                   </span>
                 </span>
                 <Boton

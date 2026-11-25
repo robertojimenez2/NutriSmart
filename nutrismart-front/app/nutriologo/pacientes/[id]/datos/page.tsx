@@ -2,11 +2,7 @@ import { FormularioAntropometria } from "@/components/nutriologo/FormularioAntro
 import { Aviso } from "@/components/ui";
 import { apiServidor } from "@/lib/api/servidor";
 import type { Antropometria, Pagina } from "@/lib/api/tipos";
-
-function numero(valor: number | null, unidad: string): string {
-  if (valor === null) return "Sin dato";
-  return `${valor} ${unidad}`;
-}
+import { formatearDato } from "@/lib/formato";
 
 export default async function DatosPacientePage({
   params,
@@ -64,11 +60,11 @@ export default async function DatosPacientePage({
                   {datos.items.map((registro) => (
                     <tr key={registro.id}>
                       <th scope="row">{registro.fecha}</th>
-                      <td>{numero(registro.peso_kg, "kg")}</td>
-                      <td>{numero(registro.talla_cm, "cm")}</td>
-                      <td>{numero(registro.imc, "kg/m²")}</td>
-                      <td>{numero(registro.cintura_cm, "cm")}</td>
-                      <td>{numero(registro.grasa_pct, "%")}</td>
+                      <td>{formatearDato(registro.peso_kg, "kg")}</td>
+                      <td>{formatearDato(registro.talla_cm, "cm")}</td>
+                      <td>{formatearDato(registro.imc, "kg/m²")}</td>
+                      <td>{formatearDato(registro.cintura_cm, "cm")}</td>
+                      <td>{formatearDato(registro.grasa_pct, "%")}</td>
                     </tr>
                   ))}
                 </tbody>

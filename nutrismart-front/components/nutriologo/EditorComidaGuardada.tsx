@@ -7,6 +7,7 @@ import { Aviso, Boton, Campo, Dialogo } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { mensajeDeError } from "@/lib/api/errores";
 import type { Alimento, ComidaGuardada, Pagina } from "@/lib/api/tipos";
+import { formatearDato } from "@/lib/formato";
 import type { components } from "@/types/api";
 
 import { SelectorFuente, type FuenteAlimento } from "./SelectorFuente";
@@ -18,14 +19,6 @@ function nuevoPlatillo(numero: number): Platillo {
     nombre: `Platillo ${numero}`,
     ingredientes: [],
   };
-}
-
-function formatear(valor: number | null | undefined, decimales = 0): string {
-  if (valor === null || valor === undefined) return "Sin dato";
-  return new Intl.NumberFormat("es-MX", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  }).format(valor);
 }
 
 export function EditorComidaGuardada({
@@ -406,7 +399,7 @@ export function EditorComidaGuardada({
                           {alimento.nombre}
                           <span className="menu-resultado__meta">
                             {" "}
-                            · {formatear(alimento.macronutrientes.energia_kcal)}{" "}
+                            · {formatearDato(alimento.macronutrientes.energia_kcal)}{" "}
                             kcal/100 g
                           </span>
                         </button>

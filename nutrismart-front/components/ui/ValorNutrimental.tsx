@@ -1,3 +1,5 @@
+import { formatearNumero } from "@/lib/formato";
+
 type Props = {
   valor: number | null;
   unidad: string;
@@ -11,7 +13,6 @@ type Props = {
 export function ValorNutrimental({
   valor,
   unidad,
-  decimales = 0,
   fuente,
   critico = false,
   grande = false,
@@ -36,14 +37,9 @@ export function ValorNutrimental({
     );
   }
 
-  const formateador = new Intl.NumberFormat("es-MX", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  });
-
   return (
     <span className={clases}>
-      <span className="valor__numero">{formateador.format(valor)}</span>
+      <span className="valor__numero">{formatearNumero(valor)}</span>
       <span className="valor__unidad">{unidad}</span>
       {fuente ? <span className="valor__fuente">{fuente}</span> : null}
     </span>

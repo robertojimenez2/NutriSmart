@@ -1,11 +1,12 @@
 import { AccionesCambio } from "@/components/admin/AccionesCambio";
 import { Aviso, InsigniaEstado } from "@/components/ui";
 import { apiServidor } from "@/lib/api/servidor";
+import { formatearValor } from "@/lib/formato";
 import type { PaginaSolicitudesCambio } from "@/lib/api/tipos";
 
 function textoDatos(datos: Record<string, unknown>): string {
   return Object.entries(datos)
-    .map(([campo, valor]) => `${campo}: ${String(valor)}`)
+    .map(([campo, valor]) => `${campo}: ${formatearValor(valor)}`)
     .join(" · ");
 }
 

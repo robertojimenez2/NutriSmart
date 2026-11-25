@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo, CampoArea, CampoSelector, EstadoVacio } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { mensajeDeError } from "@/lib/api/errores";
+import { formatearNumero } from "@/lib/formato";
 import type {
   Conversacion,
   ConversacionResumen,
@@ -280,7 +281,7 @@ export function AsistenteChat({
                   <p className="t-pequeno">
                     {propuesta.menu.nombre}
                     {typeof propuesta.totales?.energia_kcal === "number"
-                      ? ` · ${Math.round(propuesta.totales.energia_kcal)} kcal`
+                      ? ` · ${formatearNumero(propuesta.totales.energia_kcal)} kcal`
                       : ""}
                   </p>
                   <div className="formulario__acciones">

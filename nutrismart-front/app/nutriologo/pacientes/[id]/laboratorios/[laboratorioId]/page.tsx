@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Aviso, InsigniaEstado } from "@/components/ui";
 import { apiServidor } from "@/lib/api/servidor";
+import { formatearNumero } from "@/lib/formato";
 import type {
   Laboratorio,
   LaboratorioDetalle,
@@ -89,7 +90,9 @@ export default async function LaboratorioDetallePage({
                         </span>
                         <span className="t-micro">{resultado.analito_clave}</span>
                       </th>
-                      <td className="num">{resultado.valor}</td>
+                      <td className="num">
+                        {formatearNumero(resultado.valor)}
+                      </td>
                       <td>{resultado.unidad}</td>
                       <td>
                         {resultado.fuera_de_referencia ? (

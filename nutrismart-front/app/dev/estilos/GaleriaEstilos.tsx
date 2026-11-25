@@ -116,14 +116,15 @@ const columnas: Columna<PacienteDemo>[] = [
 ];
 
 const colores = [
-  ["Papel de etiqueta", "--papel", "#f2f3ef"],
-  ["Tinta", "--tinta", "#1c1c19"],
-  ["Grafito", "--grafito", "#5c5f57"],
+  ["Papel de etiqueta", "--papel", "#e7ebf1"],
+  ["Tinta", "--tinta", "#262b35"],
+  ["Grafito", "--grafito", "#5b6474"],
   ["Sello", "--sello", "#b3261e"],
-  ["Yema", "--yema", "#8f6400"],
+  ["Yema", "--yema", "#8a5a00"],
   ["Verde dato", "--verde", "#2c6a4c"],
+  ["Acento", "--acento", "#2f6f5c"],
   ["Éxito", "--exito", "#2c6a4c"],
-  ["Advertencia", "--advertencia", "#8f6400"],
+  ["Advertencia", "--advertencia", "#8a5a00"],
   ["Peligro", "--peligro", "#8c1d17"],
   ["Información", "--info", "#2b5d87"],
 ] as const;

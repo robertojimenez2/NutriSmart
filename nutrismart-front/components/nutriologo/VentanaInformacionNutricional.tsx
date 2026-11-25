@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Aviso, Boton } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { mensajeDeError } from "@/lib/api/errores";
+import { formatearNumero } from "@/lib/formato";
 import type { Alimento, Menu } from "@/lib/api/tipos";
 import {
   CLAVES_NUTRIMENTOS,
@@ -77,12 +78,6 @@ const GRUPO_POR_CLAVE: Record<ClaveNutrimento, GrupoClave> = {
 };
 
 const CRITICOS_SET = new Set<string>(CRITICOS);
-
-function formatear(valor: number): string {
-  return new Intl.NumberFormat("es-MX", {
-    maximumFractionDigits: 1,
-  }).format(valor);
-}
 
 function unir(items: string[], conjuncion = "y"): string {
   const limpios = [...new Set(items)];
@@ -413,7 +408,7 @@ export function VentanaInformacionNutricional({
             <span className="nutrientes-completo__sin-dato">Sin dato</span>
           ) : (
             <>
-              {formatear(fila.valor ?? 0)}
+              {formatearNumero(fila.valor ?? 0)}
               {unidad ? ` ${unidad}` : ""}
               {fila.estado === "incompleto" ? " o más" : ""}
             </>

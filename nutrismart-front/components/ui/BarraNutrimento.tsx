@@ -1,3 +1,5 @@
+import { formatearNumero } from "@/lib/formato";
+
 type Props = {
   etiqueta: string;
   valor: number | null;
@@ -13,16 +15,11 @@ export function BarraNutrimento({
   unidad,
   fraccion,
   tono = "neutro",
-  decimales = 0,
 }: Props) {
   const vacia = valor === null || fraccion === null;
   const porcentaje = vacia
     ? 0
     : Math.min(100, Math.max(0, fraccion * 100));
-  const formateador = new Intl.NumberFormat("es-MX", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  });
 
   return (
     <div className={`barra-nutrimento barra-nutrimento--${tono}`}>
@@ -35,9 +32,7 @@ export function BarraNutrimento({
           </span>
         ) : (
           <span className="valor">
-            <span className="valor__numero">
-              {formateador.format(valor)}
-            </span>
+            <span className="valor__numero">{formatearNumero(valor)}</span>
             <span className="valor__unidad">{unidad}</span>
           </span>
         )}
