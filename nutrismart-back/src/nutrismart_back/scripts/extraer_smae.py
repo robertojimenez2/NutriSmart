@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
+import subprocess  # nosec B404
 import tempfile
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -98,7 +98,7 @@ def _ejecutar_tesseract(imagen: np.ndarray) -> str:
     ok, buffer = cv2.imencode(".png", imagen)
     if not ok:
         raise ValueError("No se pudo codificar la imagen de la página")
-    resultado = subprocess.run(
+    resultado = subprocess.run(  # nosec B603, B607
         ["tesseract", "stdin", "stdout", "-l", "spa", "--psm", "6", "hocr"],
         input=buffer.tobytes(),
         capture_output=True,
@@ -116,7 +116,7 @@ def _bbox(title: str) -> tuple[int, int, int, int] | None:
 
 
 def _leer_lineas(hocr: str) -> list[LineaOCR]:
-    raiz = ET.fromstring(hocr)
+    raiz = ET.fromstring(hocr)  # nosec B314
     lineas: list[LineaOCR] = []
     for elemento in raiz.iter():
         if elemento.get("class") != "ocr_line":
@@ -348,7 +348,7 @@ def _paginas_solicitadas(especificacion: str | None, total: int) -> list[int]:
 
 
 def _total_paginas(ruta_pdf: Path) -> int:
-    resultado = subprocess.run(
+    resultado = subprocess.run(  # nosec B603, B607
         ["pdfinfo", str(ruta_pdf)], capture_output=True, check=True, text=True
     )
     coincidencia = re.search(r"^Pages:\s+(\d+)", resultado.stdout, re.MULTILINE)
@@ -360,7 +360,7 @@ def _total_paginas(ruta_pdf: Path) -> int:
 def _renderizar_paginas(ruta_pdf: Path, directorio: Path, paginas: list[int], dpi: int) -> list[Path]:
     prefijo = directorio / "pagina"
     for pagina in paginas:
-        subprocess.run(
+        subprocess.run(  # nosec B603, B607
             [
                 "pdftoppm",
                 "-f",

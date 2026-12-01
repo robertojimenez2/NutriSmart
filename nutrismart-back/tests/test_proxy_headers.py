@@ -1,8 +1,9 @@
 """Comportamiento de cabeceras proxy y límites compartidos en PostgreSQL."""
 import pytest
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from nutrismart_back.core.config import settings
 from nutrismart_back.core.exceptions import DemasiadosIntentos
+from nutrismart_back.core.middleware import IPConfiableMiddleware
 from nutrismart_back.repositories.limites_autenticacion import (
     LimiteAutenticacionRepository,
 )
@@ -10,8 +11,12 @@ from nutrismart_back.services.limites_autenticacion import (
     LimiteAutenticacionService,
 )
 
+SECRETO_BFF = "secreto-bff-de-prueba-con-mas-de-32-bytes"
 
-async def _cliente_observado(client: tuple[str, int], forwarded_for: str) -> str:
+
+async def _cliente_observado(
+    cabeceras: dict[str, str], client: tuple[str, int] = ("10.0.0.5", 8000)
+) -> str:
     observado: list[str] = []
 
     async def aplicacion(scope, receive, send):
@@ -19,10 +24,7 @@ async def _cliente_observado(client: tuple[str, int], forwarded_for: str) -> str
         await send({"type": "http.response.start", "status": 204, "headers": []})
         await send({"type": "http.response.body", "body": b""})
 
-    middleware = ProxyHeadersMiddleware(
-        aplicacion,
-        trusted_hosts="10.0.0.0/8",
-    )
+    middleware = IPConfiableMiddleware(aplicacion)
     scope = {
         "type": "http",
         "asgi": {"version": "3.0"},
@@ -33,7 +35,7 @@ async def _cliente_observado(client: tuple[str, int], forwarded_for: str) -> str
         "raw_path": b"/",
         "query_string": b"",
         "root_path": "",
-        "headers": [(b"x-forwarded-for", forwarded_for.encode())],
+        "headers": [(k.lower().encode(), v.encode()) for k, v in cabeceras.items()],
         "client": client,
         "server": ("test", 80),
     }
@@ -48,16 +50,44 @@ async def _cliente_observado(client: tuple[str, int], forwarded_for: str) -> str
     return observado[0]
 
 
-async def test_proxy_confiable_usa_ip_real_del_cliente():
-    assert await _cliente_observado(("10.0.0.5", 8000), "198.51.100.27") == (
-        "198.51.100.27"
-    )
+async def test_bff_confiable_usa_la_ultima_ip_valida_de_xff(monkeypatch):
+    monkeypatch.setattr(settings, "bff_shared_secret", SECRETO_BFF)
+    assert await _cliente_observado(
+        {
+            "X-BFF-Secret": SECRETO_BFF,
+            "X-Forwarded-For": "203.0.113.9, 198.51.100.27",
+        }
+    ) == "198.51.100.27"
 
 
-async def test_x_forwarded_for_falsificado_desde_origen_no_confiable_se_ignora():
-    assert await _cliente_observado(("203.0.113.8", 8000), "198.51.100.27") == (
-        "203.0.113.8"
+async def test_bff_sin_secreto_ignora_x_forwarded_for(monkeypatch):
+    monkeypatch.setattr(settings, "bff_shared_secret", SECRETO_BFF)
+    assert (
+        await _cliente_observado({"X-Forwarded-For": "198.51.100.27"})
+    ) == "10.0.0.5"
+
+
+async def test_bff_con_secreto_incorrecto_ignora_x_forwarded_for(monkeypatch):
+    monkeypatch.setattr(settings, "bff_shared_secret", SECRETO_BFF)
+    assert await _cliente_observado(
+        {
+            "X-BFF-Secret": "secreto-equivocado",
+            "X-Forwarded-For": "198.51.100.27",
+        }
+    ) == "10.0.0.5"
+
+
+async def test_bff_acepta_el_secreto_anterior_durante_la_rotacion(monkeypatch):
+    monkeypatch.setattr(settings, "bff_shared_secret", SECRETO_BFF)
+    monkeypatch.setattr(
+        settings, "bff_shared_secret_anterior", "secreto-anterior-con-mas-de-32-bytes"
     )
+    assert await _cliente_observado(
+        {
+            "X-BFF-Secret": "secreto-anterior-con-mas-de-32-bytes",
+            "X-Forwarded-For": "198.51.100.28",
+        }
+    ) == "198.51.100.28"
 
 
 async def test_login_limita_por_ip_real_del_navegador_recibida_del_bff(

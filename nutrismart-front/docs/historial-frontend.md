@@ -1,3 +1,44 @@
+## 28-11-2026, preparación de despliegue en Render
+
+**Entregado**
+
+- BFF con secreto compartido: `lib/api/ip.ts` confía en XFF solo con
+  `RENDER=true` o `TRUST_PROXY_HEADERS=true` y envía `X-BFF-Secret`,
+  `X-Forwarded-For` y `X-Real-IP`. El secreto es de servidor.
+- `lib/api/backend.ts` acepta `API_URL` o `API_HOST`/`API_PORT`, aplica timeout,
+  reintenta GET/HEAD y distingue el cold start de Render.
+- Login, logout, refresh, sesión y gateway propagan IP y secreto. La caché de
+  refresh incluye la IP.
+- `BannerDemo` y `robots.txt` se evalúan en runtime. Con `DEMO_BANNER=1` se
+  muestra el aviso, `robots.txt` responde `Disallow: /` y `proxy.ts` añade
+  `X-Robots-Tag: noindex, nofollow`.
+- `app/api/health` responde sin consultar el backend. `next.config.ts` usa
+  `output: "standalone"` y se añadieron Dockerfile multi-etapa no-root y
+  `.dockerignore`.
+- Next.js se actualizó de `16.4.3` a `16.4.6` para corregir las advisories
+  moderadas de `npm audit --omit=dev`; el lockfile quedó actualizado.
+- `render.yaml` crea backend/frontend gratuitos, PostgreSQL 16 y el grupo
+  `nutrismart-bff`; `docs/DESPLIEGUE_RENDER.md` documenta Atlas, inicialización,
+  respaldos, SMTP, modo privado y límites del plan gratuito.
+
+**Comprobaciones**
+
+- `npx tsc --noEmit`, `npm run lint` y `npm run build`: limpios.
+- Build Docker del frontend correcto; `/api/health` responde `{"estado":"ok"}`.
+- Banner/robots/`X-Robots-Tag` verificados con `DEMO_BANNER=1` y `0`; en la
+  imagen de producción se añade `Strict-Transport-Security`.
+- Playwright: `31 passed` con un worker y `AUTH_LOGIN_IP_MAX_ATTEMPTS=100000`
+  en un backend aislado, contra la imagen Docker del frontend. La suite completa
+  debe correr con un solo worker o con el límite de login elevado.
+
+**Pendiente**
+
+- Ejecutar el Blueprint y la inicialización contra Render/Atlas reales.
+- Configurar SMTP o aceptar `ALLOW_LOG_EMAIL=true` solo en staging.
+- Añadir Redis/worker de pago si se quiere habilitar la importación.
+
+---
+
 ## 13-11-2026, Fase 2: restricciones nutrimentales (RF27)
 
 **Entregado**
@@ -102,9 +143,10 @@ raíz.
 
 - IP real del navegador a través del BFF: el gateway toma la última IP válida
   de `X-Forwarded-For` (o `X-Real-IP`), reenvía una sola IP al backend y el
-  backend solo confía en ella cuando el origen es el BFF. El Dockerfile de la
-  API declara `--proxy-headers --forwarded-allow-ips` desde
-  `FORWARDED_ALLOW_IPS`. Pruebas nuevas demuestran contadores de login y
+  backend solo confía en ella cuando el origen es el BFF. En esa iteración el
+  Dockerfile declaraba `--proxy-headers --forwarded-allow-ips`; desde el
+  28-11-2026 la confianza se valida con `X-BFF-Secret` y
+  `IPConfiableMiddleware`. Pruebas nuevas demuestran contadores de login y
   recuperación separados para dos IPs.
 - Aviso de privacidad FICTICIO de desarrollo, marcado "SIN VALOR LEGAL", solo
   en `.env` local. `.env.example` conserva las variables vacías y producción
@@ -252,8 +294,9 @@ raíz.
 - Detalle cronológico de laboratorio en
   `/nutriologo/pacientes/[id]/laboratorios/[laboratorioId]`; la lista enlaza
   cada estudio y muestra resultados con `fuera_de_referencia`.
-- BFF: `BFF_TRUSTED_PROXY_SECRET` obliga a que solo el proxy de confianza
-  aporte `X-Forwarded-For`/`X-Real-IP`; cliente directo no puede falsear IP.
+- BFF: en esa iteración `BFF_TRUSTED_PROXY_SECRET` obligaba a que solo el proxy
+  de confianza aportara `X-Forwarded-For`/`X-Real-IP`; desde el 28-11-2026 se
+  sustituyó por `BFF_SHARED_SECRET` y `X-BFF-Secret`.
 - Registro de paciente exige fecha de nacimiento para evitar el bloqueo al
   aceptar el vínculo.
 - Correcciones 0b: acento y foco dejan de ser rojo; login sobrio de una
@@ -319,3 +362,10 @@ raíz.
 - La memoria permite crear notas por paciente o generales, editarlas y eliminarlas. La interfaz advierte que nombres, correos y teléfonos se sustituyen por marcadores; el backend aplica la anonimización antes de guardar o enviar.
 - Se actualizaron la allowlist del BFF, los alias de tipos generados y la suite axe. `e2e/asistente.spec.ts` verifica el alta de una nota con el nombre del paciente, la presencia de `[paciente]`, la edición y la eliminación.
 - Verificación: `npx tsc --noEmit`, `npm run lint` y `npm run build` correctos; Playwright → `30 passed`, incluidas las tres pantallas del asistente y el CRUD de memoria. La suite se ejecutó con `AUTH_LOGIN_IP_MAX_ATTEMPTS=1000`.
+
+## Formularios y feedback — 25-11-2026
+
+- Los formularios de laboratorio y el constructor muestran errores junto a los campos y un resumen enfocable con enlaces a cada problema. El servidor sigue siendo la autoridad de validación.
+- Las acciones de guardar/cancelar quedan sticky en laboratorio y en el constructor. En laboratorio, cancelar limpia el formulario; en el constructor, descarta los cambios locales que aún no se hayan guardado.
+- El constructor guarda cambios válidos automáticamente tras 800 ms de inactividad y anuncia el estado (pendiente, guardando, guardado o error). Las respuestas de guardado no reemplazan ediciones locales más recientes; los conflictos de versión siguen requiriendo intervención.
+- Se habilitó el proveedor global de toasts para confirmar guardados explícitos y se usan esqueletos durante la búsqueda de alimentos y la carga de comidas guardadas.

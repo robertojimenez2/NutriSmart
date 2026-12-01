@@ -7,8 +7,9 @@ import {
   destinoSeguro,
   esRutaPublica,
 } from "@/lib/auth/constantes";
-import { API_URL } from "./backend";
+import { fetchBackend } from "./backend";
 import { ErrorApi } from "./errores";
+import { aplicarCabecerasBff, ipDelCliente } from "./ip";
 import type { RutaApi } from "./tipos";
 
 export async function apiServidor<T>(
@@ -20,18 +21,15 @@ export async function apiServidor<T>(
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (acceso) headers.set("Authorization", `Bearer ${acceso}`);
+  aplicarCabecerasBff(headers, ipDelCliente({ headers: await obtenerHeaders() }));
 
   let respuesta: Response;
   try {
-    respuesta = await fetch(`${API_URL}${ruta}`, {
-      ...init,
-      headers,
-      cache: "no-store",
-    });
+    respuesta = await fetchBackend(ruta, { ...init, headers });
   } catch {
     throw new ErrorApi(
       0,
-      "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+      "El servidor puede estar despertando. Espera hasta un minuto y vuelve a intentar.",
     );
   }
 

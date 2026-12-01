@@ -16,6 +16,13 @@ function conRutaActual(request: NextRequest): Headers {
   return headers;
 }
 
+function conNoindex(respuesta: NextResponse): NextResponse {
+  if (process.env.DEMO_BANNER === "1") {
+    respuesta.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return respuesta;
+}
+
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   const acceso = request.cookies.get(ACCESS_COOKIE)?.value;
@@ -26,13 +33,20 @@ export function proxy(request: NextRequest): NextResponse {
 
   if (esRutaDeAcceso(pathname) && autenticado) {
     if (accesoVigente && token) {
-      return NextResponse.redirect(
-        new URL(INICIO_POR_ROL[token.rol] ?? "/", request.url),
+      return conNoindex(
+        NextResponse.redirect(
+          new URL(INICIO_POR_ROL[token.rol] ?? "/", request.url),
+        ),
       );
     }
     const destino = token ? INICIO_POR_ROL[token.rol] ?? "/" : "/";
-    return NextResponse.redirect(
-      new URL(`/api/auth/refresh?redirigir=${encodeURIComponent(destino)}`, request.url),
+    return conNoindex(
+      NextResponse.redirect(
+        new URL(
+          `/api/auth/refresh?redirigir=${encodeURIComponent(destino)}`,
+          request.url,
+        ),
+      ),
     );
   }
 
@@ -42,17 +56,21 @@ export function proxy(request: NextRequest): NextResponse {
       "redirigir",
       request.nextUrl.pathname + request.nextUrl.search,
     );
-    return NextResponse.redirect(login);
+    return conNoindex(NextResponse.redirect(login));
   }
 
   const zona = zonaDeRuta(pathname);
   if (zona && token && token.rol !== zona) {
-    return NextResponse.redirect(
-      new URL(INICIO_POR_ROL[token.rol] ?? "/", request.url),
+    return conNoindex(
+      NextResponse.redirect(
+        new URL(INICIO_POR_ROL[token.rol] ?? "/", request.url),
+      ),
     );
   }
 
-  return NextResponse.next({ request: { headers: conRutaActual(request) } });
+  return conNoindex(
+    NextResponse.next({ request: { headers: conRutaActual(request) } }),
+  );
 }
 
 export const config = {

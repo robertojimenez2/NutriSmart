@@ -46,7 +46,7 @@ export function mensajeDeError(error: unknown): string {
   }
 
   if (error.estado === 0) {
-    return "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+    return "El servidor puede estar despertando. Espera hasta un minuto y vuelve a intentar.";
   }
   if (error.estado === 401) {
     return error.detalle || "Tu sesión expiró. Vuelve a iniciar sesión.";

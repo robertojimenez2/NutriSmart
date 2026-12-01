@@ -1,3 +1,15 @@
+## Preparación de despliegue en Render (28-11-2026)
+
+- `APP_ENV` acepta `staging` con las mismas validaciones estrictas que producción, pero permite aviso de demostración y `ALLOW_LOG_EMAIL=true` con advertencia; producción los rechaza.
+- Nuevas variables `BFF_SHARED_SECRET`, `BFF_SHARED_SECRET_ANTERIOR` y `ALLOW_LOG_EMAIL`. El secreto BFF exige al menos 32 bytes y se compara en tiempo constante.
+- `IPConfiableMiddleware` reemplaza `request.client.host` solo si `X-BFF-Secret` es válido; sin secreto ignora `X-Forwarded-For`/`X-Real-IP`. Se retiró la dependencia de `--proxy-headers`/`FORWARDED_ALLOW_IPS` del Dockerfile.
+- `/docs`, `/redoc` y `/openapi.json` quedan desactivados en `staging` y `production`. El lifespan tolera fallos de MongoDB y `/health` los reporta.
+- PostgreSQL normaliza `postgres://`/`postgresql://` a `postgresql+asyncpg://` y `sslmode` a `ssl`; se añadió `pool_recycle`. MongoDB usa timeouts y `appname`. `CORS_ORIGINS` acepta JSON, una URL suelta (como `RENDER_EXTERNAL_URL`) o una lista separada por comas.
+- `crear_admin_inicial` trata como éxito la existencia previa de un administrador para que `scripts/inicializar_remoto.sh` sea idempotente.
+- Verificación: `uv run pytest -q` → `223 passed`; Ruff, mypy y Bandit limpios; `pip-audit --skip-editable` sin vulnerabilidades tras actualizar `dnspython` y `opentelemetry-api`; build Docker correcto; `/api/v1/health` devuelve el contrato exacto y `CORS_ORIGINS` acepta una URL suelta.
+
+---
+
 ## Reporte de implementación — Restricciones nutrimentales configurables (RF27, 13-11-2026)
 
 - Se añadieron endpoints para administrar una restricción por `(paciente_id, nutrimento)`: `GET/POST /api/v1/pacientes/{id}/restricciones` y `PATCH/DELETE /api/v1/pacientes/{id}/restricciones/{restriccion_id}`, siempre con vínculo activo.

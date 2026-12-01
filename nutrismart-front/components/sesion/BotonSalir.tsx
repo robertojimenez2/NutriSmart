@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { cerrarSesion } from "@/lib/api/auth";
 import { mensajeDeError } from "@/lib/api/errores";
 import { Boton } from "@/components/ui";
 
-export function BotonSalir() {
+export function BotonSalir({ children }: { children?: ReactNode }) {
   const router = useRouter();
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +27,7 @@ export function BotonSalir() {
 
   return (
     <div className="sesion__salir">
+      {children}
       <Boton
         variante="terciario"
         tamano="pequeno"

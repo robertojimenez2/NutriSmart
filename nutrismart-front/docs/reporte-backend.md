@@ -71,14 +71,14 @@ accionable y un enlace directo. Mantener la validación clínica actual.
 `tests/test_health.py::test_configuracion_produccion_exige_aviso_aprobado`.
 No se requiere cambio. El aviso ficticio solo se usa en desarrollo.
 
-## 4. Cabeceras de IP: backend correcto, BFF endurecido
+## 4. Cabeceras de IP: BFF y backend con secreto compartido
 
-`tests/test_proxy_headers.py` cubre que FastAPI solo confía en
-`X-Forwarded-For` desde proxies permitidos. En el frontend se añadió
-`BFF_TRUSTED_PROXY_SECRET`: el BFF ignora XFF/X-Real-IP si la petición no trae
-el secreto correcto. Ver `docs/bff-ip.md` y `e2e/ip-bff.spec.ts`. No se requiere
-cambio en backend, solo asegurar que el proxy de confianza configure
-`FORWARDED_ALLOW_IPS` y envíe el secreto al BFF.
+`tests/test_proxy_headers.py` cubre que FastAPI ignora XFF/X-Real-IP sin
+`X-BFF-Secret` válido y acepta el secreto actual o el anterior. El frontend solo
+confía en XFF con `RENDER=true` o `TRUST_PROXY_HEADERS=true` y envía
+`X-BFF-Secret` desde `BFF_SHARED_SECRET`; nunca lo expone al navegador. Ver
+`docs/bff-ip.md` y `e2e/ip-bff.spec.ts`. Uvicorn ya no usa `--proxy-headers` ni
+`FORWARDED_ALLOW_IPS`.
 
 ## 5. Límite de intentos de login y pruebas e2e
 
@@ -88,6 +88,10 @@ un defecto de seguridad. Para CI se recomienda:
 
 - elevar el límite solo en el entorno de pruebas, o
 - usar IPs de proxy de confianza distintas por worker.
+
+La configuración de Playwright ya usa un solo worker cuando `CI` está definido.
+En local, la corrida paralela puede agotar el límite; los casos afectados pasan
+en serie después de limpiar `limites_autenticacion`.
 
 En la corrida local de evidencia se reinició la API con
 `AUTH_LOGIN_IP_MAX_ATTEMPTS=100000` y se limpió únicamente el bucket

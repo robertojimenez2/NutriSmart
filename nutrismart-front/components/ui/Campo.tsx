@@ -1,4 +1,7 @@
+"use client";
+
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { useState } from "react";
 import { Icono } from "./Icono";
 
 type Comun = {
@@ -24,12 +27,39 @@ export function Campo({
   error,
   requerido,
   unidad,
+  type,
+  onChange,
+  onBlur,
+  onInvalid,
   ...props
 }: Props) {
+  const [errorNumero, setErrorNumero] = useState<string | undefined>();
+  const errorVisible = error ?? errorNumero;
   const ayudaId = ayuda ? `${id}-ayuda` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
+  const errorId = errorVisible ? `${id}-error` : undefined;
   const unidadId = unidad ? `${id}-unidad` : undefined;
   const descrito = [ayudaId, errorId, unidadId].filter(Boolean).join(" ");
+
+  function validarNumero(input: HTMLInputElement): void {
+    if (type !== "number") return;
+
+    const { validity } = input;
+    if (validity.badInput) {
+      setErrorNumero("Ingresa un número válido.");
+    } else if (validity.valueMissing) {
+      setErrorNumero("Ingresa un número.");
+    } else if (validity.rangeUnderflow) {
+      setErrorNumero(`El valor debe ser al menos ${input.min}.`);
+    } else if (validity.rangeOverflow) {
+      setErrorNumero(`El valor no puede superar ${input.max}.`);
+    } else if (validity.stepMismatch) {
+      setErrorNumero("Ingresa un valor compatible con el incremento indicado.");
+    } else if (validity.valid) {
+      setErrorNumero(undefined);
+    } else {
+      setErrorNumero("Ingresa un número válido.");
+    }
+  }
 
   return (
     <div className="campo">
@@ -46,10 +76,23 @@ export function Campo({
         <input
           {...props}
           id={id}
+          type={type}
           className={`entrada${unidad ? " entrada--con-unidad" : ""}`}
           required={requerido}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={errorVisible ? true : undefined}
           aria-describedby={descrito || undefined}
+          onChange={(evento) => {
+            validarNumero(evento.currentTarget);
+            onChange?.(evento);
+          }}
+          onBlur={(evento) => {
+            validarNumero(evento.currentTarget);
+            onBlur?.(evento);
+          }}
+          onInvalid={(evento) => {
+            validarNumero(evento.currentTarget);
+            onInvalid?.(evento);
+          }}
         />
         {unidad ? (
           <span className="campo__unidad" id={unidadId}>
@@ -62,10 +105,10 @@ export function Campo({
           {ayuda}
         </p>
       ) : null}
-      {error ? (
+      {errorVisible ? (
         <p className="campo__error" id={errorId}>
           <Icono nombre="peligro" tamano={16} />
-          <span>{error}</span>
+          <span>{errorVisible}</span>
         </p>
       ) : null}
     </div>

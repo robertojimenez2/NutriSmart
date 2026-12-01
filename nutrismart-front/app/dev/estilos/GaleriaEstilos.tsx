@@ -118,7 +118,7 @@ const columnas: Columna<PacienteDemo>[] = [
 const colores = [
   ["Papel de etiqueta", "--papel", "#e7ebf1"],
   ["Tinta", "--tinta", "#262b35"],
-  ["Grafito", "--grafito", "#5b6474"],
+  ["Grafito", "--grafito", "#4c5566"],
   ["Sello", "--sello", "#b3261e"],
   ["Yema", "--yema", "#8a5a00"],
   ["Verde dato", "--verde", "#2c6a4c"],

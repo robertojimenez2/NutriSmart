@@ -18,7 +18,11 @@ import {
   Campo,
   CampoArea,
   Dialogo,
+  Esqueleto,
   Icono,
+  ResumenErrores,
+  useToasts,
+  type ErrorFormulario,
 } from "@/components/ui";
 import { apiCliente } from "@/lib/api/cliente";
 import { ErrorApi, mensajeDeError } from "@/lib/api/errores";
@@ -89,6 +93,68 @@ function fecha(valor: string | null): string {
   return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(
     new Date(`${valor}T12:00:00`),
   );
+}
+
+function erroresDeEstructura(
+  estructura: Estructura,
+  idPeso: (
+    dia: number,
+    comida: number,
+    platillo: number,
+    ingrediente: number,
+  ) => string,
+  baseId: string,
+): ErrorFormulario[] {
+  const errores: ErrorFormulario[] = [];
+
+  for (const dia of estructura.dias) {
+    const panelId = `${baseId}-panel-${dia.dia}`;
+    if (dia.comidas.length === 0) {
+      errores.push({
+        id: panelId,
+        mensaje: `Agrega al menos una comida al día ${dia.dia}.`,
+      });
+      continue;
+    }
+
+    dia.comidas.forEach((comida, indiceComida) => {
+      if (comida.platillos.length === 0) {
+        errores.push({
+          id: panelId,
+          mensaje: `Agrega un alimento a la comida ${comida.nombre}.`,
+        });
+        return;
+      }
+
+      comida.platillos.forEach((platillo, indicePlatillo) => {
+        if (platillo.ingredientes.length === 0) {
+          errores.push({
+            id: panelId,
+            mensaje: `Agrega un alimento a la comida ${comida.nombre}.`,
+          });
+          return;
+        }
+        platillo.ingredientes.forEach((ingrediente, indiceIngrediente) => {
+          if (
+            !Number.isFinite(ingrediente.peso_g) ||
+            ingrediente.peso_g <= 0 ||
+            ingrediente.peso_g > 5000
+          ) {
+            errores.push({
+              id: idPeso(
+                dia.dia,
+                indiceComida,
+                indicePlatillo,
+                indiceIngrediente,
+              ),
+              mensaje: `Revisa el peso de ${ingrediente.nombre}; debe ser mayor que 0 y hasta 5000 g.`,
+            });
+          }
+        });
+      });
+    });
+  }
+  return errores;
 }
 
 function mover<T>(lista: T[], indice: number, direccion: -1 | 1): T[] {
@@ -220,6 +286,7 @@ export function ConstructorMenu({
   pacientes: Paciente[];
 }) {
   const baseId = useId();
+  const { mostrarToast } = useToasts();
   const [menu, setMenu] = useState(menuInicial);
   const [estructura, setEstructura] = useState<Estructura>(() =>
     clonar(menuInicial),
@@ -285,8 +352,11 @@ export function ConstructorMenu({
   const [borradorFechaInicio, setBorradorFechaInicio] = useState(
     menuInicial.fecha_inicio ?? "",
   );
+  const [intentoGuardar, setIntentoGuardar] = useState(false);
+  const [intentoGuardarDatos, setIntentoGuardarDatos] = useState(false);
   const aviso = useRef<HTMLDivElement>(null);
   const solicitados = useRef<Set<string>>(new Set());
+  const ultimoErrorAutoguardado = useRef<string | null>(null);
 
   const vigente =
     menu.estado === "calculado" && menu.calculado_version === menu.version;
@@ -297,6 +367,45 @@ export function ConstructorMenu({
     (menu.tipo === "ciclico" &&
       (fechaReferencia || null) !== menu.fecha_inicio) ||
     JSON.stringify(estructura) !== JSON.stringify(menu.estructura);
+  const valorEdicion = JSON.stringify({
+    nombre,
+    descripcion,
+    fechaReferencia,
+    estructura,
+  });
+  const valorEdicionRef = useRef(valorEdicion);
+  useEffect(() => {
+    valorEdicionRef.current = valorEdicion;
+  }, [valorEdicion]);
+  const idPeso = (
+    diaNumero: number,
+    indiceComida: number,
+    indicePlatillo: number,
+    indiceIngrediente: number,
+  ) =>
+    `${baseId}-peso-${diaNumero}-${indiceComida}-${indicePlatillo}-${indiceIngrediente}`;
+  const erroresEstructura = erroresDeEstructura(estructura, idPeso, baseId);
+  const erroresVisibles = intentoGuardar ? erroresEstructura : [];
+  const erroresDatos: ErrorFormulario[] = intentoGuardarDatos
+    ? [
+        ...(borradorNombre.trim()
+          ? []
+          : [
+              {
+                id: "menu-nombre-editor",
+                mensaje: "Escribe el nombre del menú.",
+              },
+            ]),
+        ...(menu.tipo === "ciclico" && !borradorFechaInicio
+          ? [
+              {
+                id: "menu-fecha-referencia-editor",
+                mensaje: "Indica la fecha de inicio del ciclo.",
+              },
+            ]
+          : []),
+      ]
+    : [];
   const maxDias = menu.tipo === "ciclico" ? 28 : 7;
   const dia =
     estructura.dias.find((item) => item.dia === diaActivo) ??
@@ -313,21 +422,7 @@ export function ConstructorMenu({
     ingredientesPreview.length > 0 && previewClave !== clavePreview;
   const previewVisible =
     ingredientesPreview.length > 0 && !previewPendiente ? preview : null;
-  const estructuraValida = estructura.dias.every(
-    (item) =>
-      item.comidas.length > 0 &&
-      item.comidas.every(
-        (comida) =>
-          comida.platillos.length > 0 &&
-          comida.platillos.every(
-            (platillo) =>
-              platillo.ingredientes.length > 0 &&
-              platillo.ingredientes.every(
-                (ingrediente) => ingrediente.peso_g > 0,
-              ),
-          ),
-      ),
-  );
+  const estructuraValida = erroresEstructura.length === 0;
 
   const idsIngredientes = useMemo(
     () => [
@@ -483,12 +578,13 @@ export function ConstructorMenu({
         descripcion?: string | null;
         fecha_inicio?: string | null;
       },
+      automatico = false,
     ): Promise<boolean> => {
       if (!estructuraValida) {
-        setError(
-          "Cada comida necesita un platillo con al menos un ingrediente y un peso mayor que cero.",
+        setIntentoGuardar(true);
+        window.requestAnimationFrame(() =>
+          document.getElementById(`${baseId}-resumen-errores`)?.focus(),
         );
-        aviso.current?.focus();
         return false;
       }
       setGuardando(true);
@@ -504,6 +600,7 @@ export function ConstructorMenu({
         cambios?.fecha_inicio === undefined
           ? fechaReferencia || null
           : cambios.fecha_inicio;
+      const edicionAlGuardar = valorEdicion;
       try {
         const actualizado = await apiCliente<Menu>(
           `/api/v1/menus/${menu.id}` as never,
@@ -521,18 +618,28 @@ export function ConstructorMenu({
           },
         );
         setMenu(actualizado);
-        setEstructura(clonar(actualizado));
-        setNombre(actualizado.nombre);
-        setDescripcion(actualizado.descripcion ?? "");
-        setFechaReferencia(actualizado.fecha_inicio ?? "");
-        setMensaje("Borrador guardado. Vuelve a calcular para asignarlo.");
+        if (valorEdicionRef.current === edicionAlGuardar) {
+          setEstructura(clonar(actualizado));
+          setNombre(actualizado.nombre);
+          setDescripcion(actualizado.descripcion ?? "");
+          setFechaReferencia(actualizado.fecha_inicio ?? "");
+        }
+        setIntentoGuardar(false);
+        if (!automatico) {
+          setMensaje("Borrador guardado. Vuelve a calcular para asignarlo.");
+          mostrarToast({
+            tono: "exito",
+            titulo: "Cambios guardados",
+            descripcion: "El borrador está actualizado.",
+          });
+        }
         return true;
       } catch (fallo) {
         if (fallo instanceof ErrorApi && fallo.estado === 409) {
           setConflicto(true);
         }
         setError(mensajeDeError(fallo));
-        aviso.current?.focus();
+        if (!automatico) aviso.current?.focus();
         return false;
       } finally {
         setGuardando(false);
@@ -543,11 +650,46 @@ export function ConstructorMenu({
       estructura,
       estructuraValida,
       fechaReferencia,
+      baseId,
       menu.id,
       menu.tipo,
+      mostrarToast,
       nombre,
+      valorEdicion,
     ],
   );
+
+  useEffect(() => {
+    if (!dirty) {
+      ultimoErrorAutoguardado.current = null;
+      return;
+    }
+    if (!editable || !estructuraValida || guardando || conflicto) return;
+    if (ultimoErrorAutoguardado.current === valorEdicion) {
+      return;
+    }
+
+    const temporizador = window.setTimeout(() => {
+      void guardar(menu.version, undefined, true).then((guardado) => {
+        if (guardado) {
+          ultimoErrorAutoguardado.current = null;
+        } else {
+          ultimoErrorAutoguardado.current = valorEdicion;
+        }
+      });
+    }, 800);
+
+    return () => window.clearTimeout(temporizador);
+  }, [
+    conflicto,
+    dirty,
+    editable,
+    estructuraValida,
+    guardar,
+    guardando,
+    menu.version,
+    valorEdicion,
+  ]);
 
   async function reintentarConVersionReciente(): Promise<void> {
     setGuardando(true);
@@ -973,18 +1115,42 @@ export function ConstructorMenu({
     setBorradorNombre(nombre);
     setBorradorDescripcion(descripcion);
     setBorradorFechaInicio(fechaReferencia);
+    setIntentoGuardarDatos(false);
     setDialogoDatos(true);
   }
 
   async function guardarDatos(): Promise<void> {
+    setIntentoGuardarDatos(true);
+    const errores = [
+      !borradorNombre.trim(),
+      menu.tipo === "ciclico" && !borradorFechaInicio,
+    ];
+    if (errores.some(Boolean)) {
+      window.requestAnimationFrame(() =>
+        document.getElementById("menu-datos-resumen-errores")?.focus(),
+      );
+      return;
+    }
     const guardado = await guardar(menu.version, {
-      nombre: borradorNombre,
+      nombre: borradorNombre.trim(),
       descripcion: borradorDescripcion || null,
       ...(menu.tipo === "ciclico"
         ? { fecha_inicio: borradorFechaInicio || null }
         : {}),
     });
     if (guardado) setDialogoDatos(false);
+  }
+
+  function cancelarCambios(): void {
+    if (!dirty || guardando) return;
+    setEstructura(clonar(menu));
+    setNombre(menu.nombre);
+    setDescripcion(menu.descripcion ?? "");
+    setFechaReferencia(menu.fecha_inicio ?? "");
+    setError(null);
+    setConflicto(false);
+    setIntentoGuardar(false);
+    ultimoErrorAutoguardado.current = null;
   }
 
   function abrirAjuste(): void {
@@ -1139,14 +1305,6 @@ export function ConstructorMenu({
             nombre={menu.nombre}
           />
           <Boton
-            variante="secundario"
-            cargando={guardando}
-            disabled={!editable}
-            onClick={() => void guardar(menu.version)}
-          >
-            Guardar cambios
-          </Boton>
-          <Boton
             cargando={calculando}
             disabled={!editable || !estructuraValida || dirty}
             onClick={() => void calcular()}
@@ -1177,14 +1335,18 @@ export function ConstructorMenu({
 
       {!estructuraValida ? (
         <Aviso tono="advertencia" titulo="Estructura incompleta">
-          Cada comida necesita un platillo con al menos un ingrediente y un peso
-          mayor que cero antes de guardar o calcular.
+          Cada comida necesita al menos un alimento y cada ingrediente un peso
+          mayor que 0 y hasta 5000 g.
         </Aviso>
       ) : null}
+      <ResumenErrores
+        id={`${baseId}-resumen-errores`}
+        errores={erroresVisibles}
+      />
       {dirty && estructuraValida ? (
         <Aviso tono="info" titulo="Cambios sin guardar">
-          Guarda el borrador antes de calcular. Al guardar, el cálculo anterior
-          queda desactualizado.
+          Los cambios se guardarán automáticamente. Después habrá que recalcular
+          el menú antes de asignarlo.
         </Aviso>
       ) : null}
 
@@ -1460,6 +1622,15 @@ export function ConstructorMenu({
                                           ) : (
                                             formatearNumero(valor)
                                           );
+                                        const pesoId = idPeso(
+                                          item.dia,
+                                          indiceComida,
+                                          indicePlatillo,
+                                          indiceIngrediente,
+                                        );
+                                        const errorPeso = erroresVisibles.find(
+                                          (error) => error.id === pesoId,
+                                        )?.mensaje;
                                         return (
                                           <tr
                                             key={`${platillo.id ?? indicePlatillo}-${ingrediente.alimento_id}-${indiceIngrediente}`}
@@ -1488,12 +1659,21 @@ export function ConstructorMenu({
                                                   {ingrediente.nombre}
                                                 </span>
                                                 <input
+                                                  id={pesoId}
                                                   className="entrada"
                                                   type="number"
                                                   min="1"
                                                   max="5000"
                                                   step="1"
                                                   value={ingrediente.peso_g}
+                                                  aria-invalid={
+                                                    errorPeso ? true : undefined
+                                                  }
+                                                  aria-describedby={
+                                                    errorPeso
+                                                      ? `${pesoId}-error`
+                                                      : undefined
+                                                  }
                                                   onChange={(evento) =>
                                                     cambiarPeso(
                                                       item.dia,
@@ -1513,6 +1693,14 @@ export function ConstructorMenu({
                                                   g
                                                 </span>
                                               </label>
+                                              {errorPeso ? (
+                                                <span
+                                                  className="campo__error menu-peso__error"
+                                                  id={`${pesoId}-error`}
+                                                >
+                                                  {errorPeso}
+                                                </span>
+                                              ) : null}
                                             </td>
                                             <td className="menu-num">
                                               {dato(energiaFila)}
@@ -1647,6 +1835,17 @@ export function ConstructorMenu({
                                 ) : null}
                               </div>
                             </label>
+                            {buscando ? (
+                              <div
+                                className="menu-resultados__cargando"
+                                role="status"
+                                aria-label="Cargando alimentos"
+                              >
+                                <Esqueleto forma="fila" />
+                                <Esqueleto forma="fila" />
+                                <Esqueleto forma="fila" />
+                              </div>
+                            ) : null}
                             {resultados.length > 0 ? (
                               <ul
                                 className="menu-resultados"
@@ -1873,6 +2072,38 @@ export function ConstructorMenu({
         </aside>
       </div>
 
+      <div className="acciones-sticky menu-constructor__acciones-sticky">
+        <p
+          className="menu-constructor__estado-autoguardado"
+          aria-live="polite"
+        >
+          {!dirty
+            ? "Guardado"
+            : guardando
+              ? "Guardando…"
+              : ultimoErrorAutoguardado.current === valorEdicion
+                ? "No se pudo guardar automáticamente"
+                : "Cambios pendientes de guardar"}
+        </p>
+        <div className="formulario__acciones">
+          <Boton
+            variante="terciario"
+            disabled={!dirty || guardando}
+            onClick={cancelarCambios}
+          >
+            Cancelar cambios
+          </Boton>
+          <Boton
+            variante="secundario"
+            cargando={guardando}
+            disabled={!editable}
+            onClick={() => void guardar(menu.version)}
+          >
+            Guardar cambios
+          </Boton>
+        </div>
+      </div>
+
       <Dialogo
         abierto={dialogoDatos}
         onCerrar={() => setDialogoDatos(false)}
@@ -1896,11 +2127,19 @@ export function ConstructorMenu({
         }
       >
         <div className="formulario">
+          <ResumenErrores
+            id="menu-datos-resumen-errores"
+            errores={erroresDatos}
+          />
           <Campo
             id="menu-nombre-editor"
             etiqueta="Nombre"
             value={borradorNombre}
             onChange={(evento) => setBorradorNombre(evento.target.value)}
+            maxLength={200}
+            error={erroresDatos.find(
+              (error) => error.id === "menu-nombre-editor",
+            )?.mensaje}
             requerido
           />
           <CampoArea
@@ -1922,6 +2161,9 @@ export function ConstructorMenu({
                 setBorradorFechaInicio(evento.target.value)
               }
               ayuda="Referencia del día 1 del patrón."
+              error={erroresDatos.find(
+                (error) => error.id === "menu-fecha-referencia-editor",
+              )?.mensaje}
               requerido
             />
           ) : null}
@@ -2158,7 +2400,15 @@ export function ConstructorMenu({
         descripcion={`Se agregará una copia editable al día ${diaActivo}.`}
       >
         {cargandoComidas ? (
-          <p className="t-pequeno">Cargando comidas…</p>
+          <div
+            className="menu-resultados__cargando"
+            role="status"
+            aria-label="Cargando comidas guardadas"
+          >
+            <Esqueleto forma="fila" />
+            <Esqueleto forma="fila" />
+            <Esqueleto forma="fila" />
+          </div>
         ) : comidasGuardadas.length === 0 ? (
           <Aviso tono="info" titulo="Sin comidas guardadas">
             Crea comidas en{" "}

@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pymongo.errors import PyMongoError
 
 from nutrismart_back.api import (
     admin,
@@ -26,7 +27,10 @@ from nutrismart_back.api import (
 )
 from nutrismart_back.core.config import settings
 from nutrismart_back.core.exceptions import NutriSmartError
-from nutrismart_back.core.middleware import SeguridadHTTPMiddleware
+from nutrismart_back.core.middleware import (
+    IPConfiableMiddleware,
+    SeguridadHTTPMiddleware,
+)
 from nutrismart_back.db.mongo import db
 from nutrismart_back.scripts.configurar_asistente import configurar_colecciones_asistente
 from nutrismart_back.scripts.crear_coleccion_alimentos import configurar_coleccion
@@ -37,14 +41,33 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings.validar_inicio()
-    await configurar_coleccion(db)
-    await configurar_colecciones_asistente(db)
+    try:
+        await configurar_coleccion(db)
+        await configurar_colecciones_asistente(db)
+        logger.info("Colecciones e índices de MongoDB asegurados")
+    except PyMongoError:
+        logger.exception(
+            "No se pudieron asegurar las colecciones de MongoDB; "
+            "la API seguirá en pie y /health reportará el fallo"
+        )
+    if settings.allow_log_email:
+        logger.warning(
+            "ALLOW_LOG_EMAIL=true: los enlaces de recuperación pueden aparecer "
+            "en los logs de Render; úsalo solo en staging con datos ficticios"
+        )
     logger.info("Configuración de inicio validada para entorno %s", settings.app_env)
-    logger.info("Colecciones e índices de MongoDB asegurados")
     yield
 
 
-app = FastAPI(title="NutriSmart API", version="0.1.0", lifespan=lifespan)
+entorno_estricto = settings.app_env in {"staging", "production"}
+app = FastAPI(
+    title="NutriSmart API",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url=None if entorno_estricto else "/docs",
+    redoc_url=None if entorno_estricto else "/redoc",
+    openapi_url=None if entorno_estricto else "/openapi.json",
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -56,8 +79,9 @@ app.add_middleware(
 app.add_middleware(
     SeguridadHTTPMiddleware,
     max_body_bytes=settings.request_body_max_bytes,
-    production=settings.app_env == "production",
+    production=entorno_estricto,
 )
+app.add_middleware(IPConfiableMiddleware)
 
 
 @app.exception_handler(NutriSmartError)

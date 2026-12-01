@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { pedirBackend } from "@/lib/api/backend";
 import { ErrorApi } from "@/lib/api/errores";
+import { aplicarCabecerasBff, ipDelCliente } from "@/lib/api/ip";
 import { origenPermitido } from "@/lib/api/origen";
 import type {
   RespuestaLogin,
@@ -17,7 +18,7 @@ import {
 import { borrarSesion, escribirSesion } from "@/lib/auth/cookies";
 import { renovarSesion } from "@/lib/auth/refresh";
 
-async function renovar(): Promise<{
+async function renovar(ip: string | null): Promise<{
   tokens: TokenRespuesta;
   usuario: Usuario;
 }> {
@@ -26,10 +27,12 @@ async function renovar(): Promise<{
   if (!refresco) {
     throw new ErrorApi(401, "No hay una sesión activa.");
   }
-  const tokens = await renovarSesion(refresco);
+  const tokens = await renovarSesion(refresco, ip);
+  const headers = new Headers();
+  aplicarCabecerasBff(headers, ip);
   const usuario = await pedirBackend<Usuario>(
     "/api/v1/auth/me",
-    {},
+    { headers },
     tokens.access_token,
   );
   return { tokens, usuario };
@@ -40,7 +43,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const solicitado = destinoSeguro(url.searchParams.get("redirigir"));
 
   try {
-    const { tokens, usuario } = await renovar();
+    const { tokens, usuario } = await renovar(ipDelCliente(request));
     const destino =
       solicitado === "/" ? INICIO_POR_ROL[usuario.rol] ?? "/" : solicitado;
     const respuesta = NextResponse.redirect(new URL(destino, request.url));
@@ -64,7 +67,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const { tokens, usuario } = await renovar();
+    const { tokens, usuario } = await renovar(ipDelCliente(request));
     const respuesta = NextResponse.json<RespuestaLogin>({
       usuario,
       destino: INICIO_POR_ROL[usuario.rol] ?? "/",

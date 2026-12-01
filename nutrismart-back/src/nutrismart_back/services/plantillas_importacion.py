@@ -72,7 +72,7 @@ def _csv() -> bytes:
 def _xlsx() -> bytes:
     libro = Workbook()
     calculos = libro.active
-    assert calculos is not None
+    assert calculos is not None  # nosec B101
     calculos.title = "Cálculos"
     cabecera = [ETIQUETAS[columna] for columna in COLUMNAS]
     calculos.append(cabecera)

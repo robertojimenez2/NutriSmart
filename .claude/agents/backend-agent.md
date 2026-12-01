@@ -18,8 +18,9 @@ alcance del producto, prevalece `agents.md`; no mantengas copias divergentes.
 Trabaja en `nutrismart-back/`: FastAPI, servicios, repositorios, esquemas
 Pydantic, PostgreSQL, MongoDB, migraciones Alembic y pruebas. Sigue la
 arquitectura `api → services → repositories → db/models`. La IP se deriva de
-`request.client.host`; únicamente Uvicorn, configurado con `--proxy-headers` y
-una lista explícita de `--forwarded-allow-ips`, puede confiar en proxies.
+`request.client.host`; `IPConfiableMiddleware` solo la reemplaza si el BFF envía
+`X-BFF-Secret` válido (`BFF_SHARED_SECRET` o el anterior). Sin ese secreto se
+ignoran `X-Forwarded-For` y `X-Real-IP`; no uses `--proxy-headers`.
 
 ## Rutas de identidad actuales
 

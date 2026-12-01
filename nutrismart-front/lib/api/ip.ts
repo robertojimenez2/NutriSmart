@@ -2,6 +2,8 @@ const IP_V4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 const IP_V6 = /^[0-9a-fA-F:]+$/;
 const PUERTO = /:\d{1,5}$/;
 
+type FuenteCabeceras = { headers: Headers };
+
 function sinPuerto(valor: string): string {
   if (valor.startsWith("[") && valor.includes("]")) {
     return valor.slice(1, valor.indexOf("]"));
@@ -22,24 +24,24 @@ export function normalizarIp(valor: string | null | undefined): string | null {
   return null;
 }
 
-const SECRETO_PROXY = "x-proxy-secret";
+function confiaEnProxy(): boolean {
+  return (
+    process.env.RENDER === "true" || process.env.TRUST_PROXY_HEADERS === "true"
+  );
+}
 
 /**
- * Devuelve la IP del navegador solo cuando la petición llega de un proxy de
- * confianza. El proxy debe reescribir `X-Forwarded-For` y añadir
- * `X-Proxy-Secret` con el valor compartido `BFF_TRUSTED_PROXY_SECRET`.
+ * Devuelve la IP del navegador cuando Next.js corre detrás del proxy de Render
+ * (RENDER=true) o de un proxy local marcado con TRUST_PROXY_HEADERS=true.
  *
- * Sin ese secreto, las cabeceras reenviadas se ignoran por completo: un
- * cliente directo puede escribir `X-Forwarded-For` o `X-Real-IP` y no debe
- * poder falsear la IP que usa el backend para límites y auditoría. En ese
- * caso el backend ve la IP de la conexión, que es el propio BFF.
+ * Se toma la última IP válida de X-Forwarded-For porque el proxy de confianza
+ * la añade al final de la cadena. Un cliente directo no puede falsear la IP
+ * si el proxy la reescribe; sin confianza explícita, la función devuelve null.
  */
-export function ipDelCliente(request: Request): string | null {
-  const secreto = process.env.BFF_TRUSTED_PROXY_SECRET;
-  if (!secreto) return null;
-  if (request.headers.get(SECRETO_PROXY) !== secreto) return null;
+export function ipDelCliente(fuente: FuenteCabeceras): string | null {
+  if (!confiaEnProxy()) return null;
 
-  const reenviada = request.headers.get("x-forwarded-for");
+  const reenviada = fuente.headers.get("x-forwarded-for");
   if (reenviada) {
     const partes = reenviada.split(",");
     for (let indice = partes.length - 1; indice >= 0; indice -= 1) {
@@ -49,7 +51,23 @@ export function ipDelCliente(request: Request): string | null {
   }
 
   const real =
-    request.headers.get("x-real-ip") ??
-    request.headers.get("cf-connecting-ip");
+    fuente.headers.get("x-real-ip") ??
+    fuente.headers.get("cf-connecting-ip");
   return normalizarIp(real);
+}
+
+/**
+ * Añade el secreto que el backend exige para confiar en la IP reenviada.
+ * El secreto es de servidor: nunca debe exponerse con NEXT_PUBLIC_*.
+ */
+export function aplicarCabecerasBff(
+  headers: Headers,
+  ip: string | null = null,
+): void {
+  const secreto = process.env.BFF_SHARED_SECRET;
+  if (secreto) headers.set("X-BFF-Secret", secreto);
+  if (ip) {
+    headers.set("X-Forwarded-For", ip);
+    headers.set("X-Real-IP", ip);
+  }
 }

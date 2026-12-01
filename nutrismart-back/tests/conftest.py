@@ -143,14 +143,12 @@ async def pg_client(pg_dbs) -> AsyncGenerator[AsyncClient, None]:
 
 
 @pytest_asyncio.fixture
-async def pg_proxy_client(pg_dbs) -> AsyncGenerator[AsyncClient, None]:
-    """Cliente ASGI detrás de un proxy confiable (el BFF de Next.js).
+async def pg_proxy_client(pg_dbs, monkeypatch) -> AsyncGenerator[AsyncClient, None]:
+    """Cliente ASGI detrás del BFF de Next.js con el secreto compartido."""
+    from nutrismart_back.core.middleware import IPConfiableMiddleware
 
-    El middleware de Uvicorn solo reemplaza la IP de conexión cuando el origen
-    inmediato está en `trusted_hosts`; así se prueba que el BFF puede enviar
-    `X-Forwarded-For` sin abrir la puerta a orígenes no confiables.
-    """
-    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+    secreto = "secreto-bff-de-prueba-con-mas-de-32-bytes"
+    monkeypatch.setattr(settings, "bff_shared_secret", secreto)
 
     session_factory: async_sessionmaker[AsyncSession] = pg_dbs["sesion"]
 
@@ -160,9 +158,13 @@ async def pg_proxy_client(pg_dbs) -> AsyncGenerator[AsyncClient, None]:
 
     app.dependency_overrides[get_session] = override_session
 
-    aplicacion = ProxyHeadersMiddleware(app, trusted_hosts="127.0.0.1")
+    aplicacion = IPConfiableMiddleware(app)
     transport = ASGITransport(app=aplicacion)
-    async with AsyncClient(transport=transport, base_url="http://bff") as http:
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://bff",
+        headers={"X-BFF-Secret": secreto},
+    ) as http:
         yield http
 
     app.dependency_overrides.clear()

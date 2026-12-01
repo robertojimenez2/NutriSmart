@@ -1,6 +1,8 @@
 export { Aviso } from "./Aviso";
+export { BannerDemo } from "./BannerDemo";
 export { BarraNutrimento } from "./BarraNutrimento";
 export { Boton } from "./Boton";
+export { BotonTema } from "./BotonTema";
 export { Campo, CampoArea, CampoSelector, Casilla } from "./Campo";
 export { Dialogo } from "./Dialogo";
 export { Esqueleto } from "./Esqueleto";
@@ -10,7 +12,9 @@ export { InsigniaEstado } from "./InsigniaEstado";
 export { Pestanas } from "./Pestanas";
 export { TablaPaginada } from "./TablaPaginada";
 export { ProveedorToasts, useToasts } from "./Toasts";
+export { ResumenErrores } from "./ResumenErrores";
 export { ValorNutrimental } from "./ValorNutrimental";
+export type { ErrorFormulario } from "./ResumenErrores";
 export type { Columna } from "./TablaPaginada";
 export type { EstadoInsignia } from "./InsigniaEstado";
 export type { NombreIcono } from "./Icono";

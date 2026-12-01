@@ -80,5 +80,10 @@ async def main() -> None:
 if __name__ == "__main__":
     try:
         asyncio.run(main())
-    except (ValueError, RuntimeError) as exc:
+    except RuntimeError as exc:
+        if "Ya existe un administrador" in str(exc):
+            print("Ya existe un administrador; no se creó otra cuenta.")
+        else:
+            raise SystemExit(str(exc)) from exc
+    except ValueError as exc:
         raise SystemExit(str(exc)) from exc

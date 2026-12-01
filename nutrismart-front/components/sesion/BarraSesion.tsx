@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import type { Usuario } from "@/lib/api/tipos";
 import { cerrarSesion } from "@/lib/api/auth";
+import { BotonTema } from "@/components/ui";
 import { BotonSalir } from "./BotonSalir";
 
 const ETIQUETA_ROL: Record<Usuario["rol"], string> = {
@@ -63,7 +64,9 @@ export function BarraSesion({
         <span className="sesion__rol">{ETIQUETA_ROL[usuario.rol]}</span>
         <span className="sesion__correo">{usuario.correo}</span>
       </p>
-      <BotonSalir />
+      <BotonSalir>
+        <BotonTema />
+      </BotonSalir>
     </header>
   );
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { BotonTema } from "@/components/ui";
+
 export const metadata: Metadata = {
   title: "NutriSmart, cálculo nutrimental y menús",
   description:
@@ -13,6 +15,7 @@ export default function Landing() {
       <header className="portada__cabecera">
         <p className="portada__marca">NutriSmart</p>
         <nav aria-label="Acceso" className="portada__acciones">
+          <BotonTema />
           <Link
             className="boton boton--secundario boton--pequeno"
             href="/login"

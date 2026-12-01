@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { fetchBackend } from "@/lib/api/backend";
 import { ErrorApi } from "@/lib/api/errores";
-import { ipDelCliente } from "@/lib/api/ip";
+import { aplicarCabecerasBff, ipDelCliente } from "@/lib/api/ip";
 import { origenPermitido } from "@/lib/api/origen";
 import { rutaBffPermitida } from "@/lib/api/rutas-bff";
 import type { TokenRespuesta } from "@/lib/api/tipos";
@@ -122,10 +122,7 @@ async function manejar(
   if (tipoContenido) headers.set("Content-Type", tipoContenido);
 
   const ip = ipDelCliente(request);
-  if (ip) {
-    headers.set("X-Forwarded-For", ip);
-    headers.set("X-Real-IP", ip);
-  }
+  aplicarCabecerasBff(headers, ip);
 
   const almacen = await cookies();
   const acceso = almacen.get(ACCESS_COOKIE)?.value;
@@ -145,7 +142,7 @@ async function manejar(
       const refresco = almacen.get(REFRESH_COOKIE)?.value;
       if (refresco) {
         try {
-          tokensNuevos = await renovarSesion(refresco);
+          tokensNuevos = await renovarSesion(refresco, ip);
           headers.set("Authorization", `Bearer ${tokensNuevos.access_token}`);
           respuesta = await fetchBackend(destino, {
             method: metodo,

@@ -1,0 +1,107 @@
+# Blueprint de demostración académica. No contiene secretos reales.
+# Los valores con `sync: false` se capturan en el Dashboard de Render.
+# Para modo de pago: cambia el backend a `type: pserv`, elimina su
+# `healthCheckPath` (los servicios privados solo usan TCP) y actualiza el plan.
+services:
+  - type: web
+    name: nutrismart-back
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: nutrismart-back
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: POSTGRES_URL
+        fromDatabase:
+          name: nutrismart-db
+          property: connectionString
+      - key: MONGO_URL
+        sync: false
+      - key: MONGO_DB
+        value: nutrismart
+      # Sin worker ni Redis en el plan gratuito, las importaciones no se procesan.
+      - key: REDIS_URL
+        value: redis://localhost:6379/0
+      - key: JWT_SECRET
+        generateValue: true
+      - fromGroup: nutrismart-bff
+      - key: FRONTEND_URL
+        fromService:
+          name: nutrismart-front
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CORS_ORIGINS
+        fromService:
+          name: nutrismart-front
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: EMAIL_SENDER
+        value: smtp
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USUARIO
+        sync: false
+      - key: SMTP_CONTRASENA
+        sync: false
+      - key: SMTP_REMITENTE
+        sync: false
+      - key: SMTP_TLS
+        value: "true"
+      - key: ALLOW_LOG_EMAIL
+        value: "false"
+      - key: AVISO_PRIVACIDAD_VERSION
+        value: demo-v1
+      - key: AVISO_PRIVACIDAD_TEXTO
+        value: Aviso de demostración académica con datos ficticios. SIN VALOR LEGAL.
+      - key: AVISO_PRIVACIDAD_DEMO
+        value: "true"
+      - key: AUTH_LOGIN_IP_MAX_ATTEMPTS
+        value: "30"
+
+  - type: web
+    name: nutrismart-front
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: nutrismart-front
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      # En modo privado cambia `type: web` por `type: pserv` en API_HOST/PORT.
+      - key: API_HOST
+        fromService:
+          name: nutrismart-back
+          type: web
+          property: host
+      - key: API_PORT
+        fromService:
+          name: nutrismart-back
+          type: web
+          property: port
+      - fromGroup: nutrismart-bff
+      - key: DEMO_BANNER
+        value: "1"
+      - key: BFF_BACKEND_TIMEOUT_MS
+        value: "75000"
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+
+envVarGroups:
+  - name: nutrismart-bff
+    envVars:
+      - key: BFF_SHARED_SECRET
+        generateValue: true
+
+databases:
+  - name: nutrismart-db
+    plan: free
+    postgresMajorVersion: "16"
+    databaseName: nutrismart
+    user: nutrismart

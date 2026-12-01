@@ -1,21 +1,25 @@
 """Configuración por variables de entorno. Nunca poner secretos en el código."""
-from typing import Literal
-from urllib.parse import urlsplit
+import json
+from typing import Annotated, Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_env: Literal["development", "test", "production"] = "development"
+    app_env: Literal["development", "test", "staging", "production"] = "development"
 
     postgres_url: str = "postgresql+asyncpg://nutrismart:nutrismart@localhost:5432/nutrismart"
     mongo_url: str = "mongodb://localhost:27017"
     mongo_db: str = "nutrismart"
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = "cambia-esto-en-produccion-minimo-32-bytes"
+    bff_shared_secret: str | None = None
+    bff_shared_secret_anterior: str | None = None
+    allow_log_email: bool = False
     jwt_access_minutes: int = Field(default=15, gt=0)
     jwt_session_hours: int = Field(default=4, gt=0)
     invitacion_dias: int = Field(default=7, gt=0)
@@ -53,7 +57,58 @@ class Settings(BaseSettings):
     auth_login_failure_max_attempts: int = Field(default=5, gt=0)
     auth_login_window_seconds: int = Field(default=900, gt=0)
     auth_login_lock_seconds: int = Field(default=900, gt=0)
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+
+    @field_validator("postgres_url", mode="before")
+    @classmethod
+    def normalizar_postgres_url(cls, valor: str) -> str:
+        """Acepta la URL de Render y traduce sslmode al parámetro de asyncpg."""
+        if not isinstance(valor, str):
+            return valor
+        partes = urlsplit(valor)
+        esquema = partes.scheme
+        if esquema in {"postgres", "postgresql"}:
+            esquema = "postgresql+asyncpg"
+        elif esquema != "postgresql+asyncpg":
+            return valor
+
+        consulta: list[tuple[str, str]] = []
+        for clave, contenido in parse_qsl(partes.query, keep_blank_values=True):
+            if clave == "sslmode":
+                clave = "ssl"
+            if clave == "channel_binding":
+                continue
+            consulta.append((clave, contenido))
+        return urlunsplit(
+            (
+                esquema,
+                partes.netloc,
+                partes.path,
+                urlencode(consulta),
+                partes.fragment,
+            )
+        )
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def normalizar_cors_origins(cls, valor: object) -> object:
+        """Acepta JSON, una URL suelta o una lista separada por comas."""
+        if not isinstance(valor, str):
+            return valor
+        texto = valor.strip()
+        if not texto:
+            return []
+        if texto.startswith("["):
+            return json.loads(texto)
+        return [parte.strip() for parte in texto.split(",") if parte.strip()]
+
+    def _validar_secreto_bff(self) -> None:
+        for nombre, secreto in (
+            ("BFF_SHARED_SECRET", self.bff_shared_secret),
+            ("BFF_SHARED_SECRET_ANTERIOR", self.bff_shared_secret_anterior),
+        ):
+            if secreto is not None and len(secreto.encode("utf-8")) < 32:
+                raise ValueError(f"{nombre} debe tener al menos 32 bytes")
 
     def validar_inicio(self) -> None:
         """Falla al arrancar si la configuración operativa es inconsistente."""
@@ -80,17 +135,50 @@ class Settings(BaseSettings):
             )
         if len(self.jwt_secret.encode("utf-8")) < 32:
             raise ValueError("JWT_SECRET debe tener al menos 32 bytes")
-        # Este valor de ejemplo se rechaza al arrancar en producción.
-        if self.app_env == "production" and (
-            self.jwt_secret == "cambia-esto-en-produccion-minimo-32-bytes"  # nosec B105
-        ):
-            raise ValueError("JWT_SECRET debe cambiarse antes de producción")
-        if self.app_env == "production" and (
-            not self.aviso_privacidad_version or not self.aviso_privacidad_texto
-        ):
-            raise ValueError(
-                "El aviso de privacidad aprobado es obligatorio en producción"
-            )
+        self._validar_secreto_bff()
+
+        entorno_estricto = self.app_env in {"staging", "production"}
+        if entorno_estricto:
+            if not self.bff_shared_secret:
+                raise ValueError("BFF_SHARED_SECRET es obligatorio en staging y producción")
+            # Este valor de ejemplo se rechaza fuera de desarrollo y pruebas.
+            if (
+                self.jwt_secret == "cambia-esto-en-produccion-minimo-32-bytes"  # nosec B105
+            ):
+                raise ValueError(
+                    "JWT_SECRET debe cambiarse antes de staging y producción"
+                )
+            if (
+                not self.aviso_privacidad_version
+                or not self.aviso_privacidad_texto
+            ):
+                raise ValueError(
+                    "El aviso de privacidad es obligatorio en staging y producción"
+                )
+            if not self.frontend_url:
+                raise ValueError("FRONTEND_URL es obligatorio en staging y producción")
+            if "*" in self.cors_origins:
+                raise ValueError(
+                    "CORS_ORIGINS no puede contener * en staging ni producción"
+                )
+            if self.email_sender != "smtp" and not (
+                self.app_env == "staging" and self.allow_log_email
+            ):
+                raise ValueError(
+                    "EMAIL_SENDER debe ser smtp en staging y producción; "
+                    "solo staging puede usar ALLOW_LOG_EMAIL=true"
+                )
+            if self.email_sender == "smtp" and not all(
+                (self.smtp_host, self.smtp_remitente)
+            ):
+                raise ValueError(
+                    "SMTP_HOST y SMTP_REMITENTE son obligatorios con EMAIL_SENDER=smtp"
+                )
+            if bool(self.smtp_usuario) != bool(self.smtp_contrasena):
+                raise ValueError(
+                    "SMTP_USUARIO y SMTP_CONTRASENA deben configurarse juntos"
+                )
+
         if self.app_env == "production" and (
             self.aviso_privacidad_demo
             or "sin valor legal" in (self.aviso_privacidad_texto or "").casefold()
@@ -98,6 +186,8 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Un aviso de demostración no puede usarse en producción"
             )
+        if self.app_env == "production" and self.allow_log_email:
+            raise ValueError("ALLOW_LOG_EMAIL no puede usarse en producción")
         if self.asistente_llm_proveedor != "deshabilitado":
             llm = urlsplit(self.asistente_llm_base_url)
             if llm.scheme not in {"http", "https"} or not llm.hostname:
@@ -111,26 +201,6 @@ class Settings(BaseSettings):
                 "AVISO_PRIVACIDAD_VERSION y AVISO_PRIVACIDAD_TEXTO deben "
                 "configurarse juntos"
             )
-        if self.app_env == "production" and "*" in self.cors_origins:
-            raise ValueError("CORS_ORIGINS no puede contener * en producción")
-        if self.app_env == "production":
-            if self.email_sender != "smtp":
-                raise ValueError("EMAIL_SENDER debe ser smtp en producción")
-            if not all(
-                (
-                    self.smtp_host,
-                    self.smtp_remitente,
-                    self.frontend_url,
-                )
-            ):
-                raise ValueError(
-                    "SMTP_HOST, SMTP_REMITENTE y FRONTEND_URL son obligatorios "
-                    "en producción"
-                )
-            if bool(self.smtp_usuario) != bool(self.smtp_contrasena):
-                raise ValueError(
-                    "SMTP_USUARIO y SMTP_CONTRASENA deben configurarse juntos"
-                )
 
 
 settings = Settings()

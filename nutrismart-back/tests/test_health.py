@@ -74,6 +74,7 @@ def test_configuracion_produccion_rechaza_secreto_conocido():
         mongo_url="mongodb://localhost:27017",
         mongo_db="nutrismart",
         jwt_secret="cambia-esto-en-produccion-minimo-32-bytes",
+        bff_shared_secret="b" * 32,
     )
 
     with pytest.raises(ValueError, match="JWT_SECRET debe cambiarse"):
@@ -128,6 +129,7 @@ def test_configuracion_produccion_exige_aviso_aprobado():
         mongo_url="mongodb://localhost:27017",
         mongo_db="nutrismart",
         jwt_secret="s" * 32,
+        bff_shared_secret="b" * 32,
         email_sender="smtp",
         smtp_host="smtp.example",
         smtp_remitente="noreply@example",
@@ -158,6 +160,7 @@ async def test_lifespan_no_inicia_con_aviso_de_demostracion(
         mongo_url="mongodb://localhost:27017",
         mongo_db="nutrismart",
         jwt_secret="s" * 32,
+        bff_shared_secret="b" * 32,
         aviso_privacidad_version="demo-v1",
         aviso_privacidad_texto=aviso_privacidad_texto,
         aviso_privacidad_demo=aviso_privacidad_demo,
@@ -181,6 +184,7 @@ def test_produccion_rechaza_remitente_de_consola():
         mongo_url="mongodb://localhost:27017",
         mongo_db="nutrismart",
         jwt_secret="s" * 32,
+        bff_shared_secret="b" * 32,
         aviso_privacidad_version="legal-v1",
         aviso_privacidad_texto="Aviso aprobado para esta prueba",
         email_sender="consola",
@@ -190,3 +194,67 @@ def test_produccion_rechaza_remitente_de_consola():
 
     with pytest.raises(ValueError, match="EMAIL_SENDER debe ser smtp"):
         config.validar_inicio()
+
+
+def test_staging_exige_bff_secret_y_permite_aviso_demo():
+    config = Settings(
+        _env_file=None,
+        app_env="staging",
+        postgres_url="postgresql+asyncpg://user:pass@localhost/nutrismart",
+        mongo_url="mongodb://localhost:27017",
+        mongo_db="nutrismart",
+        jwt_secret="s" * 32,
+        bff_shared_secret="b" * 32,
+        aviso_privacidad_version="demo-v1",
+        aviso_privacidad_texto="Aviso de demostración SIN VALOR LEGAL",
+        aviso_privacidad_demo=True,
+        email_sender="consola",
+        allow_log_email=True,
+        frontend_url="https://nutrismart.example",
+        cors_origins=["https://nutrismart.example"],
+    )
+
+    config.validar_inicio()
+
+    config.bff_shared_secret = None
+    with pytest.raises(ValueError, match="BFF_SHARED_SECRET"):
+        config.validar_inicio()
+
+
+def test_postgres_url_normaliza_render_y_sslmode():
+    config = Settings(
+        _env_file=None,
+        postgres_url=(
+            "postgresql://user:pass@db.example:5432/nutrismart"
+            "?sslmode=require&channel_binding=require"
+        ),
+        mongo_url="mongodb://localhost:27017",
+        mongo_db="nutrismart",
+        jwt_secret="s" * 32,
+    )
+
+    assert config.postgres_url == (
+        "postgresql+asyncpg://user:pass@db.example:5432/nutrismart?ssl=require"
+    )
+    config.validar_inicio()
+
+
+def test_cors_acepta_url_suelta_y_lista_separada_por_comas():
+    suelta = Settings(_env_file=None, cors_origins="https://nutrismart.example")
+    varias = Settings(
+        _env_file=None,
+        cors_origins="https://nutrismart.example, https://admin.example",
+    )
+
+    assert suelta.cors_origins == ["https://nutrismart.example"]
+    assert varias.cors_origins == [
+        "https://nutrismart.example",
+        "https://admin.example",
+    ]
+
+
+def test_cors_desde_entorno_acepta_url_suelta(monkeypatch):
+    monkeypatch.setenv("CORS_ORIGINS", "https://nutrismart.example")
+    config = Settings(_env_file=None)
+
+    assert config.cors_origins == ["https://nutrismart.example"]

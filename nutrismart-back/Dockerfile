@@ -25,7 +25,6 @@ USER nutrismart:nutrismart
 
 EXPOSE 8000
 
-# El BFF del frontend es el único proxy confiable: Uvicorn acepta
-# X-Forwarded-For solo desde FORWARDED_ALLOW_IPS y copia la IP real del
-# navegador a request.client. Nunca uses "*" en producción.
-CMD ["sh", "-c", "exec uvicorn nutrismart_back.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
+# La IP del navegador se acepta en la aplicación solo cuando el BFF presenta
+# BFF_SHARED_SECRET. No confíes en X-Forwarded-For a nivel de Uvicorn.
+CMD ["sh", "-c", "exec uvicorn nutrismart_back.main:app --host 0.0.0.0 --port \"${PORT:-8000}\""]

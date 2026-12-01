@@ -165,8 +165,15 @@ test.describe("flujos reales con persistencia", () => {
     );
 
     await page.getByLabel("Peso (g)").fill("200");
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Borrador guardado.")).toBeVisible();
+    const estadoAutoguardado = page.locator(
+      ".menu-constructor__estado-autoguardado",
+    );
+    await expect(estadoAutoguardado).toHaveText(
+      "Cambios pendientes de guardar",
+    );
+    await expect(estadoAutoguardado).toHaveText("Guardado", {
+      timeout: 10_000,
+    });
     await page.getByRole("button", { name: "Calcular menú" }).click();
     await expect(page.getByText("Menú calculado y vigente.")).toBeVisible();
 
@@ -387,12 +394,28 @@ test.describe("flujos reales con persistencia", () => {
       process.env.E2E_NUTRIOLOGO_PASSWORD ?? "DemoNutri2026",
     );
     await page.goto(`/nutriologo/pacientes/${pacienteId}/laboratorios`);
+    await page.getByRole("button", { name: "Guardar estudio" }).click();
+    await expect(page.locator(".resumen-errores")).toContainText(
+      "Agrega al menos un resultado de laboratorio.",
+    );
+    await expect(
+      page
+        .locator("#laboratorio-resultados")
+        .getByText("Agrega al menos un resultado de laboratorio."),
+    ).toBeVisible();
+    const valor = page.getByLabel("Valor");
+    await valor.pressSequentially("abc");
+    await valor.blur();
+    await expect(valor).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#laboratorio-valor-0-error")).toContainText(
+      "Ingresa un número.",
+    );
     await page.getByLabel("Fecha del estudio").fill(fecha);
     await page.getByLabel("Notas").fill(notas);
     await page
       .getByLabel("Analito")
       .selectOption({ label: "Glucosa sérica (mg/dL)" });
-    await page.getByLabel("Valor").fill("95");
+    await valor.fill("95");
     await page.getByRole("button", { name: "Guardar estudio" }).click();
     await expect(page.getByText("Estudio guardado.")).toBeVisible();
 

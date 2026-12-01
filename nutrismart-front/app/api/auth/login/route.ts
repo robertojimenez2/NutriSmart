@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { pedirBackend } from "@/lib/api/backend";
 import { ErrorApi } from "@/lib/api/errores";
+import { aplicarCabecerasBff, ipDelCliente } from "@/lib/api/ip";
 import { origenPermitido } from "@/lib/api/origen";
 import type {
   LoginRequest,
@@ -42,14 +43,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     return errorJson(422, "Envía el correo y la contraseña.");
   }
 
+  const headers = new Headers();
+  aplicarCabecerasBff(headers, ipDelCliente(request));
+
   try {
     const tokens = await pedirBackend<TokenRespuesta>("/api/v1/auth/login", {
       method: "POST",
+      headers,
       body: JSON.stringify({ correo, contrasena }),
     });
     const usuario = await pedirBackend<Usuario>(
       "/api/v1/auth/me",
-      {},
+      { headers },
       tokens.access_token,
     );
 

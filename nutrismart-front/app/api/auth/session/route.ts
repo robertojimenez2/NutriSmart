@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { pedirBackend } from "@/lib/api/backend";
 import { ErrorApi } from "@/lib/api/errores";
+import { aplicarCabecerasBff, ipDelCliente } from "@/lib/api/ip";
 import type {
   RespuestaLogin,
   TokenRespuesta,
@@ -29,15 +30,18 @@ function respuestaSesion(
   return respuesta;
 }
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   const almacen = await cookies();
   const acceso = almacen.get(ACCESS_COOKIE)?.value;
+  const ip = ipDelCliente(request);
+  const headers = new Headers();
+  aplicarCabecerasBff(headers, ip);
 
   if (acceso) {
     try {
       const usuario = await pedirBackend<Usuario>(
         "/api/v1/auth/me",
-        {},
+        { headers },
         acceso,
       );
       return respuestaSesion(usuario);
@@ -65,10 +69,10 @@ export async function GET(): Promise<NextResponse> {
   }
 
   try {
-    const tokens = await renovarSesion(refresco);
+    const tokens = await renovarSesion(refresco, ip);
     const usuario = await pedirBackend<Usuario>(
       "/api/v1/auth/me",
-      {},
+      { headers },
       tokens.access_token,
     );
     return respuestaSesion(usuario, tokens);

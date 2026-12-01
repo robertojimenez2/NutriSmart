@@ -186,7 +186,7 @@ class MenuService:
             if restriccion.estricta
         }
         menu_id = uuid4()
-        rng = random.Random(data.semilla)
+        rng = random.Random(data.semilla)  # nosec B311
         mejor: tuple[
             float, EstructuraMenu, Resultado, EvaluacionRestricciones, MenuGenerado
         ] | None = None

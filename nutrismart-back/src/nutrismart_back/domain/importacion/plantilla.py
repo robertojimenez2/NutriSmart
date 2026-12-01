@@ -404,11 +404,11 @@ def _convertir_fila(
 
     if errores:
         return None, errores
-    assert menu is not None
-    assert comida is not None
-    assert platillo is not None
-    assert dia is not None
-    assert peso is not None
+    assert menu is not None  # nosec B101
+    assert comida is not None  # nosec B101
+    assert platillo is not None  # nosec B101
+    assert dia is not None  # nosec B101
+    assert peso is not None  # nosec B101
     return (
         FilaImportacion(
             fila=numero,

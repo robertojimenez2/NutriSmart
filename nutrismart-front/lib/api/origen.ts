@@ -11,8 +11,10 @@ export function origenPermitido(request: Request): boolean {
   if (!origen) return true;
 
   const permitidos = new Set<string>([normalizar(new URL(request.url).origin)]);
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    permitidos.add(normalizar(process.env.NEXT_PUBLIC_SITE_URL));
+  const configurado =
+    process.env.NEXT_PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL;
+  if (configurado) {
+    permitidos.add(normalizar(configurado));
   }
   return permitidos.has(normalizar(origen));
 }

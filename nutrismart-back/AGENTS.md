@@ -78,7 +78,7 @@ Dependencias permitidas: `api → services → repositories → db/models`. `api
 5. El admin gestiona altas y catálogo global; **no accede a datos clínicos**. El paciente **no** accede al catálogo.
 6. Recurso inexistente **o ajeno** → **404**; 403 solo si el recurso es visible pero la acción no está permitida.
 7. Contraseñas con Argon2. Tokens de invitación, recuperación y refresh: aleatorios, **solo su hash en base de datos**, de un solo uso (los tres) y con vigencia.
-8. Rate limiting con estado compartido en PostgreSQL (login y recuperación). La IP real detrás de proxy exige `--proxy-headers --forwarded-allow-ips=<IPs confiables>`; nunca confíes en `X-Forwarded-For` desde cualquier origen.
+8. Rate limiting con estado compartido en PostgreSQL (login y recuperación). La IP real detrás del BFF exige `X-BFF-Secret` con `BFF_SHARED_SECRET` (o el anterior durante rotación); sin secreto válido se ignora `X-Forwarded-For`/`X-Real-IP`. No uses `--proxy-headers` ni confíes en XFF desde cualquier origen.
 9. Sin enumeración de cuentas: respuestas idénticas y costo equivalente (el pre-registro de nutriólogos y la recuperación devuelven `202` genérico).
 10. Secretos solo en variables de entorno. Nunca en código, logs ni respuestas. Nunca registres datos de pacientes, contraseñas ni tokens en logs.
 11. No metas ramas específicas de pruebas (por ejemplo SQLite) en código de producción.
