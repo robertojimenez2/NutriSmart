@@ -14,6 +14,7 @@ import type {
 type Props = {
   perfil: NutriologoPerfil;
   solicitudes: SolicitudCambio[];
+  ocultarCabecera?: boolean;
 };
 
 const insigniaSolicitud: Record<
@@ -31,7 +32,11 @@ function textoDatos(datos: Record<string, unknown>): string {
     .join(" · ");
 }
 
-export function PerfilNutriologo({ perfil, solicitudes }: Props) {
+export function PerfilNutriologo({
+  perfil,
+  solicitudes,
+  ocultarCabecera = false,
+}: Props) {
   const router = useRouter();
   const avisoContacto = useRef<HTMLDivElement>(null);
   const avisoIdentidad = useRef<HTMLDivElement>(null);
@@ -115,14 +120,16 @@ export function PerfilNutriologo({ perfil, solicitudes }: Props) {
   }
 
   return (
-    <div className="pagina">
-      <div className="pagina__cabecera">
-        <div>
-          <p className="t-micro">Perfil</p>
-          <h1 className="t-h1">Datos personales</h1>
+    <div className={ocultarCabecera ? "perfil-configuracion" : "pagina"}>
+      {ocultarCabecera ? null : (
+        <div className="pagina__cabecera">
+          <div>
+            <p className="t-micro">Perfil</p>
+            <h1 className="t-h1">Datos personales</h1>
+          </div>
+          <InsigniaEstado estado={perfil.estado} />
         </div>
-        <InsigniaEstado estado={perfil.estado} />
-      </div>
+      )}
 
       <div className="pagina__rejilla">
         <section className="panel" aria-labelledby="contacto-titulo">

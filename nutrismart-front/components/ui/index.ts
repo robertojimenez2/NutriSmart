@@ -13,6 +13,7 @@ export { Pestanas } from "./Pestanas";
 export { TablaPaginada } from "./TablaPaginada";
 export { ProveedorToasts, useToasts } from "./Toasts";
 export { ResumenErrores } from "./ResumenErrores";
+export { SelectorTema } from "./SelectorTema";
 export { ValorNutrimental } from "./ValorNutrimental";
 export type { ErrorFormulario } from "./ResumenErrores";
 export type { Columna } from "./TablaPaginada";

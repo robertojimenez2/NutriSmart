@@ -903,6 +903,61 @@ svg {
   line-height: 1.45;
 }
 
+.tema-opciones {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.tema-opcion {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  cursor: pointer;
+}
+
+.tema-opcion:has(input:checked) {
+  border-color: var(--tinta);
+  background: var(--superficie);
+}
+
+.tema-opcion:has(input:focus-visible) {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.tema-opcion input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--acento);
+  cursor: pointer;
+}
+
+.tema-opcion__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tema-opcion__etiqueta {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tema-opcion__descripcion {
+  color: var(--texto-suave);
+  font-size: var(--t-pequeno);
+  line-height: 1.45;
+}
+
 /* --------------------------------------------------------------------------
    Avisos
    -------------------------------------------------------------------------- */
@@ -1877,6 +1932,12 @@ a.pestana {
   flex-direction: column;
   gap: var(--esp-6);
   max-width: 880px;
+}
+
+.perfil-configuracion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
 }
 
 .pagina__cabecera {
