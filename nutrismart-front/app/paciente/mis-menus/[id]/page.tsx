@@ -53,6 +53,18 @@ export default async function MenuPacienteDetallePage({
   const dias = estructura(menu.snapshot);
   const resumen = totales(menu.snapshot);
   const avisos = advertencias(menu.snapshot);
+  const diasCiclo = menu.ciclo_dias;
+  const esCiclico =
+    menu.tipo === "ciclico" && diasCiclo !== null && diasCiclo > 1;
+  const promedio =
+    esCiclico && resumen
+      ? Object.fromEntries(
+          Object.entries(resumen).map(([clave, valor]) => [
+            clave,
+            typeof valor === "number" ? valor / diasCiclo : valor,
+          ]),
+        )
+      : null;
 
   return (
     <div className="pagina">
@@ -95,7 +107,11 @@ export default async function MenuPacienteDetallePage({
       {resumen ? (
         <section className="panel">
           <div className="panel__cabecera">
-            <h2 className="t-h2">Totales del menú entregado</h2>
+            <h2 className="t-h2">
+              {esCiclico
+                ? `Totales del ciclo (${diasCiclo} días)`
+                : "Totales del menú entregado"}
+            </h2>
           </div>
           <div className="panel__cuerpo">
             <dl className="datos-lista">
@@ -108,6 +124,13 @@ export default async function MenuPacienteDetallePage({
                 </div>
               ))}
             </dl>
+            {esCiclico && promedio ? (
+              <p className="t-pequeno">
+                Promedio diario: {formatearValor(promedio.energia_kcal)} kcal ·{" "}
+                {formatearValor(promedio.proteina_g)} g de proteína ·{" "}
+                {formatearValor(promedio.hidratos_carbono_g)} g de carbohidratos
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}

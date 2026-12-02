@@ -97,6 +97,46 @@ existe. Es idempotente. Para un destino marcado como producción exige
 Después siembra los datos de demostración con las variables de
 `nutrismart-front/scripts/sembrar-demo.mjs` y las credenciales del administrador.
 
+### 4.1 Cargar el catálogo de alimentos
+
+El catálogo vive en MongoDB y no se crea con migraciones ni con el arranque del
+backend: el arranque solo asegura la colección, el validador y los índices. La
+imagen Docker no incluye `data/`, así que los ETL no se ejecutan en Render.
+
+Opción recomendada si ya tienes el catálogo curado en tu MongoDB local. Copia
+únicamente los alimentos globales (`propietario_id: null`) de forma idempotente,
+usando la clave `fuente.tipo + fuente.id_externo`:
+
+```bash
+export MONGO_DESTINO_URL='mongodb+srv://...'
+export MONGO_DESTINO_DB='nutrismart'
+python scripts/migrar_catalogo_remoto.py --dry-run
+python scripts/migrar_catalogo_remoto.py
+```
+
+El script no migra alimentos propios de usuarios locales, porque sus
+`propietario_id` no existen en producción.
+
+Alternativa desde los archivos fuente (también idempotente):
+
+```bash
+cd nutrismart-back
+export MONGO_URL='mongodb+srv://...'
+export MONGO_DB='nutrismart'
+uv run python -m nutrismart_back.scripts.importar_smae \
+  --archivo data/processed/smae_pasada_1_limpio.xlsx
+uv run python -m nutrismart_back.scripts.importar_bam \
+  --archivo /ruta/220615_bam_1811.xlsx
+uv run python -m nutrismart_back.scripts.importar_usda_fndds \
+  --archivo "/ruta/2021-2023 FNDDS At A Glance - Ingredient Nutrient Values.xlsx"
+uv run python -m nutrismart_back.scripts.validar_smae
+uv run python -m nutrismart_back.scripts.activar_muestra_smae
+```
+
+Verifica en Atlas que `alimentos` tenga los documentos esperados (catálogo
+global de referencia: 2,045 BAM, 2,871 SMAE y 261 FNDDS). Asegúrate de que tu IP
+esté permitida en Network Access.
+
 ## 5. Verificar el despliegue
 
 - Backend: `GET https://<backend>/api/v1/health` debe devolver exactamente

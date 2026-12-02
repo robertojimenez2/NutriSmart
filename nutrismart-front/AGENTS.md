@@ -60,6 +60,8 @@ npm run lint
 npm run build
 npm run e2e          # requiere backend y datos demo
 npm run sembrar:demo # requiere ADMIN_EMAIL y ADMIN_PASSWORD
+npm run sembrar:multi # varios nutriólogos y pacientes; NUTRIOLOGOS y PACIENTES_POR_NUTRIOLOGO
+npm run sembrar:comidas # comidas guardadas, planes semanales de 7 días y asignaciones por paciente
 npm run sembrar:menus # crea 4 menús de prueba (USDA, BAM, SMAE, SMAE snack)
 ```
 
