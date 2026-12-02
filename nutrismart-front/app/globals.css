@@ -913,7 +913,6 @@ svg {
   align-items: flex-start;
   padding: 12px 14px;
   border: 1px solid var(--borde);
-  border-left-width: 4px;
   border-radius: var(--radio-control);
   background: var(--superficie-alta);
 }
@@ -941,27 +940,27 @@ svg {
 }
 
 .aviso--info {
-  border-left-color: var(--info);
+  border-color: var(--info);
   background: var(--info-fondo);
 }
 
 .aviso--exito {
-  border-left-color: var(--exito);
+  border-color: var(--exito);
   background: var(--exito-fondo);
 }
 
 .aviso--advertencia {
-  border-left-color: var(--advertencia);
+  border-color: var(--advertencia);
   background: var(--advertencia-fondo);
 }
 
 .aviso--peligro {
-  border-left-color: var(--peligro);
+  border-color: var(--peligro);
   background: var(--peligro-fondo);
 }
 
 .aviso--clinico {
-  border-left-color: var(--tinta);
+  border-color: var(--tinta);
   background: var(--superficie);
 }
 
@@ -1498,7 +1497,6 @@ a.pestana {
   align-items: flex-start;
   padding: 12px 14px;
   border: 1px solid var(--borde-fuerte);
-  border-left-width: 4px;
   border-radius: var(--radio-control);
   background: var(--superficie-alta);
   box-shadow: var(--sombra-emergente);
@@ -1507,19 +1505,19 @@ a.pestana {
 }
 
 .toast--info {
-  border-left-color: var(--info);
+  border-color: var(--info);
 }
 
 .toast--exito {
-  border-left-color: var(--exito);
+  border-color: var(--exito);
 }
 
 .toast--advertencia {
-  border-left-color: var(--advertencia);
+  border-color: var(--advertencia);
 }
 
 .toast--peligro {
-  border-left-color: var(--peligro);
+  border-color: var(--peligro);
 }
 
 .toast__cuerpo {
