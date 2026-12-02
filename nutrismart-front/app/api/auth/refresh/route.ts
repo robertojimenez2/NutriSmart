@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { pedirBackend } from "@/lib/api/backend";
 import { ErrorApi } from "@/lib/api/errores";
 import { aplicarCabecerasBff, ipDelCliente } from "@/lib/api/ip";
-import { origenPermitido } from "@/lib/api/origen";
+import { origenPermitido, urlPublica } from "@/lib/api/origen";
 import type {
   RespuestaLogin,
   TokenRespuesta,
@@ -46,11 +46,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     const { tokens, usuario } = await renovar(ipDelCliente(request));
     const destino =
       solicitado === "/" ? INICIO_POR_ROL[usuario.rol] ?? "/" : solicitado;
-    const respuesta = NextResponse.redirect(new URL(destino, request.url));
+    const respuesta = NextResponse.redirect(urlPublica(request, destino));
     escribirSesion(respuesta, tokens);
     return respuesta;
   } catch {
-    const login = new URL("/login", request.url);
+    const login = urlPublica(request, "/login");
     login.searchParams.set("redirigir", solicitado);
     const respuesta = NextResponse.redirect(login);
     borrarSesion(respuesta);

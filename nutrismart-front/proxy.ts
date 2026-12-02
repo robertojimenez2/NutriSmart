@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { urlPublica } from "@/lib/api/origen";
 import {
   ACCESS_COOKIE,
   INICIO_POR_ROL,
@@ -35,23 +36,23 @@ export function proxy(request: NextRequest): NextResponse {
     if (accesoVigente && token) {
       return conNoindex(
         NextResponse.redirect(
-          new URL(INICIO_POR_ROL[token.rol] ?? "/", request.url),
+          urlPublica(request, INICIO_POR_ROL[token.rol] ?? "/"),
         ),
       );
     }
     const destino = token ? INICIO_POR_ROL[token.rol] ?? "/" : "/";
     return conNoindex(
       NextResponse.redirect(
-        new URL(
+        urlPublica(
+          request,
           `/api/auth/refresh?redirigir=${encodeURIComponent(destino)}`,
-          request.url,
         ),
       ),
     );
   }
 
   if (!autenticado && !esRutaPublica(pathname)) {
-    const login = new URL("/login", request.url);
+    const login = urlPublica(request, "/login");
     login.searchParams.set(
       "redirigir",
       request.nextUrl.pathname + request.nextUrl.search,
@@ -63,7 +64,7 @@ export function proxy(request: NextRequest): NextResponse {
   if (zona && token && token.rol !== zona) {
     return conNoindex(
       NextResponse.redirect(
-        new URL(INICIO_POR_ROL[token.rol] ?? "/", request.url),
+        urlPublica(request, INICIO_POR_ROL[token.rol] ?? "/"),
       ),
     );
   }
