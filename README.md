@@ -158,8 +158,8 @@ vinculación, datos clínicos y menús). Las migraciones se gestionan con Alembi
 
 ```mermaid
 erDiagram
-    USUARIOS ||--o| NUTRIOLOGOS : "perfil"
-    USUARIOS ||--o| PACIENTES : "perfil"
+    USUARIOS ||--o| NUTRIOLOGOS : "tiene perfil"
+    USUARIOS ||--o| PACIENTES : "tiene perfil"
     USUARIOS ||--o{ REFRESH_TOKENS : "emite"
     USUARIOS ||--o{ TOKENS_RECUPERACION : "emite"
     NUTRIOLOGOS ||--o{ SOLICITUDES_CAMBIO : "solicita"
@@ -182,197 +182,6 @@ erDiagram
     PACIENTES ||--o{ RESTRICCIONES_PACIENTE : "tiene"
     NUTRIOLOGOS ||--o{ IMPORTACIONES : "ejecuta"
     USUARIOS ||--o{ BITACORA : "genera"
-
-    USUARIOS {
-        uuid id PK
-        string correo UK
-        string hash_password
-        enum rol
-        enum estado
-        string telefono
-        timestamp creado_en
-        timestamp actualizado_en
-    }
-    NUTRIOLOGOS {
-        uuid id PK
-        uuid usuario_id FK
-        string nombre
-        string apellidos
-        string cedula_profesional UK
-        string telefono
-        text motivo_rechazo
-        timestamp aprobado_en
-    }
-    PACIENTES {
-        uuid id PK
-        uuid usuario_id FK
-        uuid nutriologo_id FK
-        enum estado_vinculo
-        bool consentimiento_pendiente
-        string nombre
-        string apellidos
-        date fecha_nacimiento
-        string sexo
-        string telefono
-    }
-    REFRESH_TOKENS {
-        uuid id PK
-        uuid usuario_id FK
-        string token_hash UK
-        timestamp expira_en
-        bool revocado
-    }
-    TOKENS_RECUPERACION {
-        uuid id PK
-        uuid usuario_id FK
-        string token_hash UK
-        timestamp expira_en
-        timestamp usado_en
-        timestamp invalidado_en
-    }
-    SOLICITUDES_CAMBIO {
-        uuid id PK
-        uuid nutriologo_id FK
-        jsonb datos_solicitados
-        enum estado
-        text motivo_rechazo
-        uuid resuelto_por FK
-        timestamp resuelto_en
-    }
-    INVITACIONES {
-        uuid id PK
-        uuid nutriologo_id FK
-        string correo
-        string token_hash UK
-        enum estado
-        timestamp expira_en
-    }
-    CONSENTIMIENTOS {
-        uuid id PK
-        uuid paciente_id FK
-        uuid usuario_id FK
-        string aviso_version
-        text aviso_texto
-        string aviso_sha256
-        bool acepto_aviso_privacidad
-        bool consintio_datos_sensibles
-        string ip_aceptacion
-        timestamp aceptado_en
-        timestamp revocado_en
-    }
-    ANTROPOMETRIA {
-        uuid id PK
-        uuid paciente_id FK
-        date fecha
-        numeric peso_kg
-        numeric talla_cm
-        numeric cintura_cm
-        numeric grasa_pct
-        jsonb extra
-        uuid registrado_por FK
-        timestamp eliminado_en
-    }
-    ANALITOS {
-        uuid id PK
-        string clave UK
-        string nombre
-        string unidad
-        numeric plausible_min
-        numeric plausible_max
-        numeric ref_min
-        numeric ref_max
-        jsonb rangos_referencia
-        bool activo
-    }
-    LABORATORIOS {
-        uuid id PK
-        uuid paciente_id FK
-        date fecha
-        text notas
-        uuid registrado_por FK
-        timestamp eliminado_en
-    }
-    RESULTADOS_LABORATORIO {
-        uuid id PK
-        uuid laboratorio_id FK
-        uuid analito_id FK
-        numeric valor
-        string unidad_snapshot
-    }
-    MENUS {
-        uuid id PK
-        uuid nutriologo_id FK
-        string nombre
-        text descripcion
-        enum tipo
-        enum estado
-        int version
-        jsonb estructura
-        int schema_version
-        jsonb totales
-        int calculado_version
-        jsonb ajustes_manuales
-        int ciclo_dias
-        date fecha_inicio
-        timestamp eliminado_en
-    }
-    COMIDAS_GUARDADAS {
-        uuid id PK
-        uuid nutriologo_id FK
-        string nombre
-        jsonb platillos
-        timestamp eliminado_en
-    }
-    ASIGNACIONES_MENU {
-        uuid id PK
-        uuid menu_id FK
-        uuid paciente_id FK
-        uuid asignado_por FK
-        date fecha_inicio
-        date fecha_fin
-        jsonb snapshot
-        timestamp asignado_en
-    }
-    RESTRICCIONES_PACIENTE {
-        uuid id PK
-        uuid paciente_id FK
-        string nutrimento
-        float minimo
-        float maximo
-        bool estricta
-        text nota
-    }
-    IMPORTACIONES {
-        uuid id PK
-        uuid nutriologo_id FK
-        enum estado
-        string formato
-        string nombre_archivo
-        int tamano_bytes
-        bytea contenido
-        int filas
-        jsonb resumen
-        jsonb errores
-        jsonb menu_ids
-    }
-    BITACORA {
-        bigint id PK
-        uuid usuario_id FK
-        string accion
-        string recurso
-        string recurso_id
-        uuid paciente_id
-        string ip
-        timestamp fecha
-    }
-    LIMITES_AUTENTICACION {
-        string bucket_hash PK
-        string alcance
-        int intentos
-        timestamp ventana_iniciada_en
-        timestamp bloqueado_hasta
-        timestamp actualizado_en
-    }
 ```
 
 Grupos de tablas:
@@ -386,6 +195,30 @@ Grupos de tablas:
 | Menús | `menus`, `comidas_guardadas`, `asignaciones_menu` |
 | Importación | `importaciones` |
 | Transversal | `bitacora`, `limites_autenticacion` |
+
+### Detalle de tablas
+
+| Tabla | Columnas |
+| --- | --- |
+| `usuarios` | `id` (PK), `correo` (UK), `hash_password`, `rol`, `estado`, `telefono`, `creado_en`, `actualizado_en` |
+| `nutriologos` | `id` (PK), `usuario_id` (FK → `usuarios`), `nombre`, `apellidos`, `cedula_profesional` (UK), `telefono`, `motivo_rechazo`, `aprobado_en`, `creado_en`, `actualizado_en` |
+| `pacientes` | `id` (PK), `usuario_id` (FK → `usuarios`), `nutriologo_id` (FK → `nutriologos`), `estado_vinculo`, `consentimiento_pendiente`, `nombre`, `apellidos`, `fecha_nacimiento`, `sexo`, `telefono`, `creado_en`, `actualizado_en` |
+| `refresh_tokens` | `id` (PK), `usuario_id` (FK → `usuarios`), `token_hash` (UK), `expira_en`, `revocado`, `creado_en` |
+| `tokens_recuperacion` | `id` (PK), `usuario_id` (FK → `usuarios`), `token_hash` (UK), `expira_en`, `usado_en`, `invalidado_en`, `creado_en` |
+| `solicitudes_cambio` | `id` (PK), `nutriologo_id` (FK → `nutriologos`), `datos_solicitados` (JSONB), `estado`, `motivo_rechazo`, `resuelto_por` (FK → `usuarios`), `creado_en`, `resuelto_en` |
+| `invitaciones` | `id` (PK), `nutriologo_id` (FK → `nutriologos`), `correo`, `token_hash` (UK), `estado`, `expira_en`, `creado_en`, `aceptada_en` |
+| `consentimientos` | `id` (PK), `paciente_id` (FK → `pacientes`), `usuario_id` (FK → `usuarios`), `aviso_version`, `aviso_texto`, `aviso_sha256`, `acepto_aviso_privacidad`, `consintio_datos_sensibles`, `ip_aceptacion`, `aceptado_en`, `revocado_en` |
+| `antropometria` | `id` (PK), `paciente_id` (FK → `pacientes`), `fecha`, `peso_kg`, `talla_cm`, `cintura_cm`, `grasa_pct`, `extra` (JSONB), `registrado_por` (FK → `usuarios`), `eliminado_en`, `creado_en`, `actualizado_en` |
+| `analitos` | `id` (PK), `clave` (UK), `nombre`, `unidad`, `plausible_min`, `plausible_max`, `ref_min`, `ref_max`, `rangos_referencia` (JSONB), `activo`, `creado_en`, `actualizado_en` |
+| `laboratorios` | `id` (PK), `paciente_id` (FK → `pacientes`), `fecha`, `notas`, `registrado_por` (FK → `usuarios`), `eliminado_en`, `creado_en`, `actualizado_en` |
+| `resultados_laboratorio` | `id` (PK), `laboratorio_id` (FK → `laboratorios`), `analito_id` (FK → `analitos`), `valor`, `unidad_snapshot` |
+| `menus` | `id` (PK), `nutriologo_id` (FK → `nutriologos`), `nombre`, `descripcion`, `tipo`, `estado`, `version`, `estructura` (JSONB), `schema_version`, `totales` (JSONB), `calculado_version`, `ajustes_manuales` (JSONB), `ciclo_dias`, `fecha_inicio`, `eliminado_en`, `creado_en`, `actualizado_en` |
+| `comidas_guardadas` | `id` (PK), `nutriologo_id` (FK → `nutriologos`), `nombre`, `platillos` (JSONB), `eliminado_en`, `creado_en`, `actualizado_en` |
+| `asignaciones_menu` | `id` (PK), `menu_id` (FK → `menus`), `paciente_id` (FK → `pacientes`), `asignado_por` (FK → `usuarios`), `fecha_inicio`, `fecha_fin`, `snapshot` (JSONB), `asignado_en` |
+| `restricciones_paciente` | `id` (PK), `paciente_id` (FK → `pacientes`), `nutrimento`, `minimo`, `maximo`, `estricta`, `nota`, `creado_en`, `actualizado_en` |
+| `importaciones` | `id` (PK), `nutriologo_id` (FK → `nutriologos`), `estado`, `formato`, `nombre_archivo`, `tamano_bytes`, `contenido`, `filas`, `resumen` (JSONB), `errores` (JSONB), `menu_ids` (JSONB), `iniciado_en`, `terminado_en`, `error_general` |
+| `bitacora` | `id` (PK), `usuario_id` (FK → `usuarios`), `accion`, `recurso`, `recurso_id`, `paciente_id`, `ip`, `fecha` |
+| `limites_autenticacion` | `bucket_hash` (PK), `alcance`, `intentos`, `ventana_iniciada_en`, `bloqueado_hasta`, `actualizado_en` |
 
 ## Diagrama de colecciones de MongoDB
 
